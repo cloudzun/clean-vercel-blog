@@ -25,6 +25,10 @@ jobs:
 
       - name: Generate and publish HN digest
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
+          GEMINI_BRIEF_MODEL: ${{ vars.GEMINI_BRIEF_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_THINKING_LEVEL: ${{ vars.GEMINI_THINKING_LEVEL || 'LOW' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           POSTS_DIR: content/posts
           GITHUB_ACTIONS: true

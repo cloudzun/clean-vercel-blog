@@ -6,7 +6,41 @@ const dns = require("dns");
 const fs = require("fs");
 const path = require("path");
 
-const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const GEMINI_BRIEF_MODEL = process.env.GEMINI_BRIEF_MODEL || "gemini-3.5-flash-lite";
+const GEMINI_THINKING_LEVEL = (process.env.GEMINI_THINKING_LEVEL || "LOW").toUpperCase();
+const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "";
+const USE_GEMINI = Boolean(GEMINI_API_KEY);
+const AI_LABEL = USE_GEMINI
+  ? `Gemini (${GEMINI_MODEL} / ${GEMINI_BRIEF_MODEL})`
+  : "DeepSeek V4 Flash";
+
+function getBeijingTimeInfo(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Shanghai",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+
+  const map = {};
+  for (const p of parts) {
+    if (p.type !== "literal") map[p.type] = p.value;
+  }
+  const hour = map.hour === "24" ? "00" : map.hour;
+  const dateStr = `${map.year}-${map.month}-${map.day}`;
+  const timeStr = `${hour}:${map.minute}:${map.second}`;
+  return {
+    dateStr,
+    isoTime: `${dateStr}T${timeStr}+08:00`,
+    displayTime: `${dateStr} ${timeStr} (UTC+8)`,
+  };
+}
 
 // ========== 系统提示（三个任务共用）==========
 const SYSTEM_PROMPT = `你是严谨的中文技术新闻摘要助手。输出规则：
@@ -280,96 +314,150 @@ function fetchArticleContent(url, depth = 0) {
   });
 }
 
-// ========== DeepSeek API 调用（带重试和详细日志）==========
-function callDeepSeekAPI(prompt, retries = 2) {
-  return new Promise(async (resolve) => {
-    for (let attempt = 1; attempt <= retries + 1; attempt++) {
-      try {
-        const data = JSON.stringify({
-          model: "deepseek-v4-flash",
-          max_tokens: 4000,
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: prompt },
-          ],
-        });
+// ========== AI API 调用（优先 Gemini，保留 DeepSeek 兼容回退）==========
+async function callGeminiAPI(prompt, model, useThinking) {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const shouldThink =
+    useThinking &&
+    !/flash-lite/i.test(model) &&
+    GEMINI_THINKING_LEVEL &&
+    GEMINI_THINKING_LEVEL !== "OFF";
 
-        const result = await new Promise((innerResolve, innerReject) => {
-          const options = {
-            hostname: "api.deepseek.com",
-            port: 443,
-            path: "/v1/chat/completions",
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "Authorization": `Bearer ${DEEPSEEK_API_KEY}`,
-              "Content-Length": Buffer.byteLength(data),
-            },
-            timeout: 30000,
-          };
+  const body = {
+    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.3,
+      maxOutputTokens: 4096,
+      ...(shouldThink ? { thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL } } : {}),
+    },
+  };
 
-          const req = https.request(options, (res) => {
-            res.setEncoding("utf8");
-            let responseData = "";
-            res.on("data", (chunk) => { responseData += chunk; });
-            res.on("end", () => {
-              try {
-                const parsed = JSON.parse(responseData);
-                if (parsed.error) {
-                  const errorType = parsed.error.type || "unknown";
-                  const errorMsg = parsed.error.message || "Unknown error";
-                  if (res.statusCode === 429) {
-                    innerReject({ code: 429, message: errorMsg });
-                  } else {
-                    log("ERROR", `API 错误: ${res.statusCode} ${errorType}: ${errorMsg}`);
-                    innerReject({ code: res.statusCode, message: errorMsg });
-                  }
-                } else {
-                  const text = parsed.choices?.[0]?.message?.content || "";
-                  innerResolve(text);
-                }
-              } catch (e) {
-                log("ERROR", `解析响应失败: ${e.message}`);
-                innerReject({ code: 500, message: e.message });
-              }
-            });
-          });
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": GEMINI_API_KEY,
+    },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(45000),
+  });
 
-          req.on("error", (err) => innerReject({ code: 0, message: err.message }));
-          req.on("timeout", () => {
-            req.destroy();
-            innerReject({ code: 0, message: "请求超时" });
-          });
+  const resText = await res.text();
+  let parsed;
+  try {
+    parsed = JSON.parse(resText);
+  } catch (e) {
+    throw { code: res.status || 500, message: `Gemini 响应解析失败: ${e.message}` };
+  }
 
-          req.write(data);
-          req.end();
-        });
+  if (!res.ok || parsed.error) {
+    const errorMsg = parsed.error?.message || `HTTP ${res.status}`;
+    if (res.status !== 429) {
+      log("ERROR", `Gemini API 错误: ${res.status}: ${errorMsg}`);
+    }
+    throw { code: res.status, message: errorMsg };
+  }
 
-        // 后处理：强制清除 AI 输出中的所有 Markdown 标题行（# ## ### 等）
-        const cleaned = result
-          .replace(/\uFFFD/g, "")
-          .split("\n")
-          .filter(line => !line.trimStart().startsWith("#"))
-          .join("\n")
-          .replace(/\n{3,}/g, "\n\n")
-          .trim();
-        return resolve(cleaned);
+  return (
+    parsed.candidates?.[0]?.content?.parts
+      ?.map((p) => p.text || "")
+      .join("") || ""
+  );
+}
 
-      } catch (error) {
-        if (error.code === 429 && attempt <= retries) {
-          const waitTime = attempt * 10000 + 5000;
-          log("WARN", `API 限流 (429)，等待 ${waitTime/1000} 秒后重试 (${attempt}/${retries})`);
-          await new Promise(r => setTimeout(r, waitTime));
-        } else if (attempt <= retries) {
-          log("WARN", `API 错误，等待 2 秒后重试 (${attempt}/${retries})`, { error: error.message });
-          await new Promise(r => setTimeout(r, 2000));
-        } else {
-          log("ERROR", "API 调用最终失败", { error: error.message });
-          return resolve("");
+function callDeepSeekOnce(prompt) {
+  return new Promise((innerResolve, innerReject) => {
+    const data = JSON.stringify({
+      model: "deepseek-v4-flash",
+      max_tokens: 4000,
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: prompt },
+      ],
+    });
+
+    const options = {
+      hostname: "api.deepseek.com",
+      port: 443,
+      path: "/v1/chat/completions",
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${DEEPSEEK_API_KEY}`,
+        "Content-Length": Buffer.byteLength(data),
+      },
+      timeout: 30000,
+    };
+
+    const req = https.request(options, (res) => {
+      res.setEncoding("utf8");
+      let responseData = "";
+      res.on("data", (chunk) => { responseData += chunk; });
+      res.on("end", () => {
+        try {
+          const parsed = JSON.parse(responseData);
+          if (parsed.error) {
+            const errorType = parsed.error.type || "unknown";
+            const errorMsg = parsed.error.message || "Unknown error";
+            if (res.statusCode === 429) {
+              innerReject({ code: 429, message: errorMsg });
+            } else {
+              log("ERROR", `API 错误: ${res.statusCode} ${errorType}: ${errorMsg}`);
+              innerReject({ code: res.statusCode, message: errorMsg });
+            }
+          } else {
+            const text = parsed.choices?.[0]?.message?.content || "";
+            innerResolve(text);
+          }
+        } catch (e) {
+          log("ERROR", `解析响应失败: ${e.message}`);
+          innerReject({ code: 500, message: e.message });
         }
+      });
+    });
+
+    req.on("error", (err) => innerReject({ code: 0, message: err.message }));
+    req.on("timeout", () => {
+      req.destroy();
+      innerReject({ code: 0, message: "请求超时" });
+    });
+
+    req.write(data);
+    req.end();
+  });
+}
+
+async function callAI(prompt, { model = GEMINI_MODEL, retries = 2, useThinking = true } = {}) {
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
+    try {
+      const result = USE_GEMINI
+        ? await callGeminiAPI(prompt, model, useThinking)
+        : await callDeepSeekOnce(prompt);
+
+      // 后处理：强制清除 AI 输出中的所有 Markdown 标题行（# ## ### 等）
+      return result
+        .replace(/\uFFFD/g, "")
+        .split("\n")
+        .filter((line) => !line.trimStart().startsWith("#"))
+        .join("\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    } catch (error) {
+      if (error.code === 429 && attempt <= retries) {
+        const waitTime = attempt * 10000 + 5000;
+        log("WARN", `API 限流 (429)，等待 ${waitTime / 1000} 秒后重试 (${attempt}/${retries})`);
+        await new Promise((r) => setTimeout(r, waitTime));
+      } else if (attempt <= retries) {
+        log("WARN", `API 错误，等待 2 秒后重试 (${attempt}/${retries})`, { error: error.message });
+        await new Promise((r) => setTimeout(r, 2000));
+      } else {
+        log("ERROR", "API 调用最终失败", { error: error.message });
+        return "";
       }
     }
-  });
+  }
+  return "";
 }
 
 
@@ -412,8 +500,9 @@ async function main() {
       process.exit(1);
     }
 
-    // 第三步：生成宏观趋势摘要
-    log("INFO", "第三步: 生成宏观趋势摘要...");
+    // 第三步：按热度排序并生成宏观趋势摘要
+    stories.sort((a, b) => b.score - a.score);
+    log("INFO", `第三步: 生成宏观趋势摘要 (${AI_LABEL})...`);
     const topStoriesText = stories
       .slice(0, 10)
       .map((s, i) => `${i + 1}. 《${s.title}》 (${s.score}⭐ · ${s.comments}💬)`)
@@ -429,7 +518,7 @@ ${topStoriesText}
 - 若文章之间没有明显共性，就如实介绍几类热点，不要强行总结。
 - 直接输出段落，不要列表、标题或 HTML。`;
 
-    const summary = await callDeepSeekAPI(trendPrompt);
+    const summary = await callAI(trendPrompt, { model: GEMINI_MODEL, useThinking: true });
     if (summary) {
       log("SUCCESS", "宏观趋势摘要生成完成");
     } else {
@@ -438,7 +527,6 @@ ${topStoriesText}
 
     // 第四步：为 Top 10 文章生成详细摘要（4 并发）
     log("INFO", "第四步: 为 Top 10 文章生成详细摘要 (4 并发)...");
-    stories.sort((a, b) => b.score - a.score);
     const topStories = stories.slice(0, 10);
     const summaries = {};
     let successCount = 0;
@@ -472,7 +560,7 @@ ${contentSection}
 - 只依据原文信息，不要编造具体数字、日期、人名或细节。
 - 不要输出标题、HTML 或"摘要："标签。`;
 
-      const summaryText = await callDeepSeekAPI(summaryPrompt);
+      const summaryText = await callAI(summaryPrompt, { model: GEMINI_MODEL, useThinking: true });
       if (summaryText) {
         summaries[story.id] = summaryText;
         successCount++;
@@ -504,7 +592,7 @@ ${briefSection}
 - 概括这篇文章的核心内容或价值，不要重复标题，不要输出任何解释、分析、列表或 HTML。
 - 只依据标题/原文信息，不要编造细节。`;
 
-      const brief = await callDeepSeekAPI(briefPrompt);
+      const brief = await callAI(briefPrompt, { model: GEMINI_BRIEF_MODEL, useThinking: false });
       if (brief) {
         briefSummaries[story.id] = brief;
         briefSuccessCount++;
@@ -519,18 +607,15 @@ ${briefSection}
     // 第六步：生成 Markdown 报告
     log("INFO", "第六步: 生成 Markdown 报告...");
 
-    const now = new Date();
-    // 北京时间 UTC+8
-    const bjNow = new Date(now.getTime() + 8 * 3600 * 1000);
-    const dateStr = bjNow.toISOString().split("T")[0];
-    const timestamp = bjNow.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
+    const timeInfo = getBeijingTimeInfo();
+    const dateStr = timeInfo.dateStr;
     const filename = `${dateStr}-hn-daily-digest.md`;
 
-    let report = `---\ntitle: "HN Daily Digest: ${dateStr}"\ndate: ${now.toISOString().substring(0, 19)}+08:00\ndraft: false\ntags: ["hacker-news", "AI", "tech-news", "daily-digest"]\ncategories: ["Technology", "News Analysis"]\n---\n\n`;
+    let report = `---\ntitle: "HN Daily Digest: ${dateStr}"\ndate: ${timeInfo.isoTime}\ndraft: false\ntags: ["hacker-news", "AI", "tech-news", "daily-digest"]\ncategories: ["Technology", "News Analysis"]\n---\n\n`;
     report += `# 📰 HN 每日精选日报\n\n`;
-    report += `**生成时间**: ${timestamp} (UTC)\n`;
+    report += `**生成时间**: ${timeInfo.displayTime}\n`;
     report += `**数据来源**: Hacker News (https://news.ycombinator.com)\n`;
-    report += `**AI 分析**: DeepSeek V4 Flash\n\n`;
+    report += `**AI 分析**: ${AI_LABEL}\n\n`;
 
     report += `## 📝 今日看点\n\n`;
     report += summary ? `${summary}\n\n` : `*分析中...*\n\n`;
@@ -575,7 +660,7 @@ ${briefSection}
     report += `| 最热文章 | "${topStory.title}" (${topStory.score}⭐) |\n`;
     report += `| 讨论最多 | "${mostCommented.title}" (${mostCommented.comments}💬) |\n\n`;
 
-    report += `*本报告由 HN Daily Digest 自动生成 (DeepSeek V4 Flash)*\n`;
+    report += `*本报告由 HN Daily Digest 自动生成 (${AI_LABEL})*\n`;
 
     const outputFile = path.join(process.cwd(), filename);
     fs.writeFileSync(outputFile, report);
@@ -609,9 +694,14 @@ ${briefSection}
       execSync(`git config user.email "actions@github.com"`);
       execSync(`git config user.name "GitHub Actions"`);
       execSync(`git add ${dest}`);
-      execSync(`git commit -m "digest: HN Daily Digest ${dateStr}"`);
-      execSync(`git push origin master`);
-      log("SUCCESS", "已推送到 GitHub，Vercel 将自动部署");
+      const status = execSync("git status --porcelain", { encoding: "utf8" }).trim();
+      if (status) {
+        execSync(`git commit -m "digest: HN Daily Digest ${dateStr}"`);
+        execSync(`git push origin master`);
+        log("SUCCESS", "已推送到 GitHub，将触发 Cloudflare Pages 自动部署");
+      } else {
+        log("INFO", "日报内容无变化，跳过提交");
+      }
     }
 
   } catch (error) {
