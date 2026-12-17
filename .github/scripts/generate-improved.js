@@ -1,21 +1,89 @@
 #!/usr/bin/env node
+"use strict";
 
 const https = require("https");
 const http = require("http");
 const dns = require("dns");
 const fs = require("fs");
 const path = require("path");
+const { execSync } = require("child_process");
+
+// ========== CLI 参数解析 ==========
+const args = process.argv.slice(2);
+const FLAGS = {
+  dryRun: args.includes("--dry-run"),
+  ignoreSeen: args.includes("--ignore-seen"),
+  noCommit: args.includes("--no-commit"),
+  collectOnly: args.includes("--collect-only"),
+};
+
+// ========== 配置项 ==========
+const ROOT_DIR = path.resolve(__dirname, "..", "..");
+const LOG_FILE = path.join(ROOT_DIR, ".github", "hn-digest.log");
+const SEEN_FILE = path.join(ROOT_DIR, "data", "seen-urls.json");
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const GEMINI_BRIEF_MODEL = process.env.GEMINI_BRIEF_MODEL || "gemini-3.5-flash-lite";
 const GEMINI_THINKING_LEVEL = (process.env.GEMINI_THINKING_LEVEL || "LOW").toUpperCase();
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "";
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN || "";
 const USE_GEMINI = Boolean(GEMINI_API_KEY);
 const AI_LABEL = USE_GEMINI
   ? `Gemini (${GEMINI_MODEL} / ${GEMINI_BRIEF_MODEL})`
   : "DeepSeek V4 Flash";
 
+const MAX_BODY_SIZE = 1024 * 1024; // 1MB
+const MAX_REDIRECTS = 3;
+const FETCH_TIMEOUT_MS = 10000;
+const SEEN_RETENTION_DAYS = 14;
+const USER_AGENT = "Mozilla/5.0 (compatible; HuaQloudTechDigest/2.0)";
+
+const BLOCKED_HN_DOMAINS = new Set([
+  "xkcd.com",
+  "www.xkcd.com",
+  "imgur.com",
+  "i.imgur.com",
+  "i.redd.it",
+  "smbc-comics.com",
+  "www.smbc-comics.com",
+]);
+
+const CN_TECH_KEYWORD_RE =
+  /DeepSeek|深度求索|通义|千问|Qwen|阿里云|钉钉|夸克|豆包|扣子|Coze|火山引擎|Trae|字节跳动|混元|元宝|腾讯云|微信|华为|盘古|昇腾|鸿蒙|文心|百度|智谱|GLM|Kimi|月之暗面|MiniMax|阶跃星辰|讯飞|大模型|智能体|Agent|AI|开源|MCP|具身|算力|编程/i;
+const SSPAI_KEYWORD_RE = /AI|应用|自动化|效率|工具|Agent|开发|工作流|模型|智能体|MCP|Claude|Gemini|GPT/i;
+const IFANR_KEYWORD_RE =
+  /AI|大模型|智能体|Agent|应用|阿里|字节|腾讯|华为|百度|DeepSeek|OpenAI|Anthropic|Google|苹果|开源|编程/i;
+
+const RSS_SOURCES = [
+  // 国内大厂与国产 AI 动态
+  { name: "量子位", url: "https://www.qbitai.com/feed", region: "cn", maxItems: 8, filterRe: null },
+  { name: "IT之家", url: "https://www.ithome.com/rss/", region: "cn", maxItems: 10, filterRe: CN_TECH_KEYWORD_RE },
+  { name: "开源中国", url: "https://www.oschina.net/news/rss", region: "cn", maxItems: 8, filterRe: null },
+  { name: "少数派", url: "https://sspai.com/feed", region: "cn", maxItems: 4, filterRe: SSPAI_KEYWORD_RE },
+  { name: "爱范儿", url: "https://www.ifanr.com/feed", region: "cn", maxItems: 4, filterRe: IFANR_KEYWORD_RE },
+  // 国际 AI 实验室与开发者平台官方博客
+  { name: "OpenAI", url: "https://openai.com/news/rss.xml", region: "global", maxItems: 3, filterRe: null },
+  { name: "Google AI", url: "https://blog.google/technology/ai/rss/", region: "global", maxItems: 3, filterRe: null },
+  { name: "Vercel", url: "https://vercel.com/atom", region: "global", maxItems: 3, filterRe: null },
+  { name: "GitHub Blog", url: "https://github.blog/feed/", region: "global", maxItems: 3, filterRe: null },
+  { name: "Cloudflare", url: "https://blog.cloudflare.com/rss/", region: "global", maxItems: 3, filterRe: null },
+  { name: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", region: "global", maxItems: 3, filterRe: null },
+  { name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", region: "global", maxItems: 4, filterRe: null },
+];
+
+const GITHUB_RELEASE_REPOS = [
+  { repo: "langgenius/dify", label: "Dify", region: "cn" },
+  { repo: "CherryHQ/cherry-studio", label: "Cherry Studio", region: "cn" },
+  { repo: "n8n-io/n8n", label: "n8n", region: "global" },
+  { repo: "anomalyco/opencode", label: "OpenCode", region: "global" },
+  { repo: "modelcontextprotocol/servers", label: "MCP Servers", region: "global" },
+  { repo: "bytedance/deer-flow", label: "ByteDance DeerFlow", region: "cn" },
+  { repo: "coze-dev/coze-studio", label: "Coze Studio", region: "cn" },
+  { repo: "infiniflow/ragflow", label: "RAGFlow", region: "cn" },
+];
+
+// ========== 时间工具 ==========
 function getBeijingTimeInfo(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Shanghai",
@@ -42,188 +110,122 @@ function getBeijingTimeInfo(now = new Date()) {
   };
 }
 
-// ========== 系统提示（三个任务共用）==========
-const SYSTEM_PROMPT = `你是严谨的中文技术新闻摘要助手。输出规则：
-1) 只用简体中文，直接输出结果，不要开场白或解释；
-2) 不要输出 Markdown 标题、HTML 标签或"摘要："之类的标签；
-3) 只依据提供的原文或标题信息概括，原文缺失时仅按标题保守概括，绝不编造文章中没有的具体数字、日期、人名或细节；
-4) 信息密度高，避免空话套话。`;
-
-// ========== 日志系统 ==========
-const LOG_FILE = path.join(__dirname, "..", "hn-digest.log");
-
+// ========== 日志工具 ==========
 function log(level, message, data = null) {
-  const timestamp = new Date().toISOString();
-  const logEntry = {
-    timestamp,
-    level,
-    message,
-    ...(data && { data })
-  };
-  
-  // 控制台输出
-  const prefix = {
-    INFO: "ℹ️ ",
-    WARN: "⚠️ ",
-    ERROR: "❌",
-    SUCCESS: "✅"
-  }[level] || "";
-  
+  const prefix = { INFO: "ℹ️ ", WARN: "⚠️ ", ERROR: "❌", SUCCESS: "✅" }[level] || "";
   console.log(`${prefix} ${message}`);
-  
-  // 写入日志文件
-  fs.appendFileSync(LOG_FILE, JSON.stringify(logEntry) + "\n");
+  if (FLAGS.dryRun || FLAGS.collectOnly) return;
+  try {
+    fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+    fs.appendFileSync(
+      LOG_FILE,
+      JSON.stringify({ timestamp: new Date().toISOString(), level, message, ...(data ? { data } : {}) }) + "\n",
+      "utf8"
+    );
+  } catch (_) {}
 }
 
-// ========== 带重试的 HN API 调用 ==========
-function fetchHNStories(retries = 3) {
-  return new Promise(async (resolve) => {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        log("INFO", `获取 HN 热门故事 (尝试 ${attempt}/${retries})`);
-        
-        const result = await new Promise((innerResolve, innerReject) => {
-          const req = https.get(
-            "https://hacker-news.firebaseio.com/v0/topstories.json",
-            { timeout: 10000 },
-            (res) => {
-              let data = "";
-              res.on("data", (chunk) => { data += chunk; });
-              res.on("end", () => {
-                try {
-                  const ids = JSON.parse(data).slice(0, 30);
-                  innerResolve(ids);
-                } catch (e) {
-                  innerReject(new Error(`JSON 解析失败: ${e.message}`));
-                }
-              });
-            }
-          );
-          
-          req.on("error", (err) => innerReject(err));
-          req.on("timeout", () => {
-            req.destroy();
-            innerReject(new Error("请求超时"));
-          });
-        });
-        
-        if (result && result.length > 0) {
-          log("SUCCESS", `成功获取 ${result.length} 个故事 ID`);
-          return resolve(result);
-        }
-        
-        throw new Error("返回空数组");
-        
-      } catch (error) {
-        log("ERROR", `第 ${attempt} 次尝试失败: ${error.message}`);
-        
-        if (attempt < retries) {
-          const waitTime = attempt * 5000; // 5秒, 10秒, 15秒
-          log("WARN", `等待 ${waitTime/1000} 秒后重试...`);
-          await new Promise(r => setTimeout(r, waitTime));
-        } else {
-          log("ERROR", "所有重试均失败,无法连接到 Hacker News", { error: error.message });
-          return resolve([]);
-        }
+// ========== 文本与 URL 清洗工具 ==========
+function decodeHtmlEntities(str = "") {
+  return String(str)
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number(dec);
+      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : "";
+    });
+}
+
+function stripHtmlToText(html = "") {
+  return decodeHtmlEntities(String(html))
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(script|style|noscript|svg|nav|header|footer|aside|form)\b[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<\/?(p|div|li|br|h[1-6]|tr|blockquote|section|article)\b[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\uFFFD/g, "")
+    .replace(/[ \t\r]+/g, " ")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function sanitizeMarkdown(text = "") {
+  return String(text)
+    .replace(/\uFFFD/g, "")
+    // 修复部分模型偶发的中文字间插空格现象（如 "免 费 公 共" -> "免费公共"）
+    .replace(/([\u4e00-\u9fff])\s+(?=[\u4e00-\u9fff])/g, "$1")
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function normalizeUrl(rawUrl = "") {
+  try {
+    const u = new URL(String(rawUrl).trim());
+    u.hash = "";
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const dropParams = ["ref", "spm", "from", "source", "fbclid", "gclid", "mc_cid", "mc_eid"];
+    for (const k of Array.from(u.searchParams.keys())) {
+      if (/^utm_/i.test(k) || dropParams.includes(k.toLowerCase())) {
+        u.searchParams.delete(k);
       }
     }
-  });
+    const qs = u.searchParams.toString();
+    const pathname = u.pathname.replace(/\/+$/, "") || "/";
+    return `${u.protocol}//${host}${pathname}${qs ? `?${qs}` : ""}`;
+  } catch (_) {
+    return String(rawUrl || "").trim().toLowerCase();
+  }
 }
 
-// ========== 带重试的单个故事获取 ==========
-function fetchStory(id, retries = 2) {
-  return new Promise(async (resolve) => {
-    for (let attempt = 1; attempt <= retries; attempt++) {
-      try {
-        const result = await new Promise((innerResolve, innerReject) => {
-          const req = https.get(
-            `https://hacker-news.firebaseio.com/v0/item/${id}.json`,
-            { timeout: 8000 },
-            (res) => {
-              let data = "";
-              res.on("data", (chunk) => { data += chunk; });
-              res.on("end", () => {
-                try {
-                  const story = JSON.parse(data);
-                  innerResolve(story);
-                } catch (e) {
-                  innerReject(new Error(`JSON 解析失败: ${e.message}`));
-                }
-              });
-            }
-          );
-          
-          req.on("error", (err) => innerReject(err));
-          req.on("timeout", () => {
-            req.destroy();
-            innerReject(new Error("请求超时"));
-          });
-        });
-        
-        return resolve(result);
-        
-      } catch (error) {
-        if (attempt < retries) {
-          await new Promise(r => setTimeout(r, 1000));
-        } else {
-          return resolve(null);
-        }
+// ========== 跨日去重存储 ==========
+function loadSeenStore(todayStr) {
+  let raw = { updatedAt: "", items: {} };
+  try {
+    if (fs.existsSync(SEEN_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(SEEN_FILE, "utf8"));
+      if (parsed && typeof parsed.items === "object" && !Array.isArray(parsed.items)) {
+        raw = parsed;
       }
     }
-  });
-}
+  } catch (_) {}
 
-// ========== 抓取文章内容 ==========
-// ========== Twitter 内容获取 ==========
-function fetchTwitterContent(url) {
-  return new Promise((resolve) => {
-    try {
-      // 从 URL 提取 tweet ID
-      const match = url.match(/\/status\/(\d+)/);
-      if (!match) return resolve(null);
-      const tweetId = match[1];
-      
-      // 使用 FxTwitter 公开 API（无需登录/API key）
-      const apiUrl = `https://api.fxtwitter.com/status/${tweetId}`;
-      const req = https.get(apiUrl, {
-        headers: { "User-Agent": "HNDigest/1.0" },
-        timeout: 15000
-      }, (res) => {
-        res.setEncoding("utf8");
-        let data = "";
-        res.on("data", chunk => { data += chunk; });
-        res.on("end", () => {
-          try {
-            const json = JSON.parse(data);
-            const tweet = json.tweet;
-            if (tweet && tweet.text) {
-              const text = `@${tweet.author?.screen_name || "unknown"}: ${tweet.text}\n点赞: ${tweet.likes || 0} | 转推: ${tweet.retweets || 0} | 浏览: ${tweet.views || 0}`;
-              log("SUCCESS", `Twitter 内容获取成功 (${tweet.text.length} 字符)`);
-              return resolve(text);
-            }
-          } catch (e) {
-            log("WARN", `Twitter 响应解析失败: ${e.message}`);
-          }
-          resolve(null);
-        });
-      });
-      req.on("error", (e) => { log("WARN", `Twitter 请求失败: ${e.message}`); resolve(null); });
-      req.on("timeout", () => { req.destroy(); resolve(null); });
-    } catch (e) {
-      resolve(null);
+  const cutoffMs = Date.parse(`${todayStr}T00:00:00Z`) - SEEN_RETENTION_DAYS * 86400000;
+  const pruned = {};
+  for (const [key, dateVal] of Object.entries(raw.items || {})) {
+    const ts = Date.parse(`${String(dateVal)}T00:00:00Z`);
+    if (Number.isFinite(ts) && ts >= cutoffMs) {
+      pruned[key] = String(dateVal);
     }
-  });
+  }
+  return pruned;
 }
 
-// ========== 检测是否为 Twitter URL ==========
-function isTwitterUrl(url) {
-  return /https?:\/\/(www\.)?(twitter\.com|x\.com)\/[^\/]+\/status\/\d+/.test(url);
+function saveSeenStore(seenMap, todayStr) {
+  try {
+    fs.mkdirSync(path.dirname(SEEN_FILE), { recursive: true });
+    fs.writeFileSync(
+      SEEN_FILE,
+      JSON.stringify({ updatedAt: todayStr, items: seenMap }, null, 2) + "\n",
+      "utf8"
+    );
+  } catch (err) {
+    log("WARN", `保存去重记录失败: ${err.message}`);
+  }
 }
 
-// ========== URL 安全校验（防 SSRF / 内网探测）==========
-const MAX_BODY_SIZE = 1024 * 1024; // 响应体上限 1MB
-const MAX_REDIRECTS = 3;           // 重定向深度上限
-
+// ========== SSRF 防护与安全 HTTP 抓取 ==========
 function isPrivateIP(ip) {
   if (!ip) return true;
   if (ip.includes(":")) {
@@ -233,10 +235,10 @@ function isPrivateIP(ip) {
   const p = ip.split(".").map(Number);
   if (p.length !== 4) return true;
   if (p[0] === 0 || p[0] === 10 || p[0] === 127) return true;
-  if (p[0] === 169 && p[1] === 254) return true;          // link-local（含云元数据 169.254.169.254）
+  if (p[0] === 169 && p[1] === 254) return true;
   if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
   if (p[0] === 192 && p[1] === 168) return true;
-  if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true; // CGNAT
+  if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true;
   return false;
 }
 
@@ -246,86 +248,464 @@ function isSafeUrl(url) {
       const u = new URL(url);
       if (u.protocol !== "http:" && u.protocol !== "https:") return resolve(false);
       const h = u.hostname.toLowerCase();
-      if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".localdomain")) {
+      if (
+        h === "localhost" ||
+        h.endsWith(".localhost") ||
+        h.endsWith(".local") ||
+        h.endsWith(".internal") ||
+        h.endsWith(".localdomain")
+      ) {
         return resolve(false);
       }
       dns.lookup(u.hostname, { family: 4 }, (err, addr) => {
         if (err) return resolve(false);
         resolve(!isPrivateIP(addr));
       });
-    } catch (e) {
+    } catch (_) {
       resolve(false);
     }
   });
 }
 
-// ========== 获取文章内容（支持 Twitter）==========
-function fetchArticleContent(url, depth = 0) {
-  return new Promise(async (resolve) => {
+async function fetchTextSafe(url, { timeoutMs = FETCH_TIMEOUT_MS, headers = {}, checkSsrf = true } = {}) {
+  let current = url;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (checkSsrf && !(await isSafeUrl(current))) return null;
+    const res = await fetch(current, {
+      headers: { "User-Agent": USER_AGENT, ...headers },
+      redirect: "manual",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if ([301, 302, 303, 307, 308].includes(res.status)) {
+      const loc = res.headers.get("location");
+      if (!loc) return null;
+      current = new URL(loc, current).toString();
+      continue;
+    }
+    if (!res.ok) return null;
+    const reader = res.body?.getReader();
+    if (!reader) return (await res.text()).slice(0, MAX_BODY_SIZE);
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      chunks.push(value);
+      if (total >= MAX_BODY_SIZE) {
+        reader.cancel().catch(() => {});
+        break;
+      }
+    }
+    return Buffer.concat(chunks).toString("utf8").slice(0, MAX_BODY_SIZE);
+  }
+  return null;
+}
+
+async function fetchJsonSafe(url, { timeoutMs = FETCH_TIMEOUT_MS, headers = {} } = {}) {
+  const res = await fetch(url, {
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json", ...headers },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
+// ========== 纯 Node RSS / Atom 解析器 ==========
+function extractTagText(block, tagNames) {
+  for (const tag of tagNames) {
+    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}>`, "i");
+    const m = block.match(re);
+    if (m && m[1]) {
+      return decodeHtmlEntities(m[1]).trim();
+    }
+  }
+  return "";
+}
+
+function extractAtomLink(block) {
+  const linkTags = block.match(/<link\b[^>]*>/gi) || [];
+  let fallback = "";
+  for (const tag of linkTags) {
+    const hrefMatch = tag.match(/\bhref\s*=\s*["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    const relMatch = tag.match(/\brel\s*=\s*["']([^"']+)["']/i);
+    const rel = relMatch ? relMatch[1].toLowerCase() : "";
+    if (!rel || rel === "alternate") return decodeHtmlEntities(hrefMatch[1]).trim();
+    if (!fallback) fallback = decodeHtmlEntities(hrefMatch[1]).trim();
+  }
+  return extractTagText(block, ["link", "guid"]) || fallback;
+}
+
+function parseFeedXml(xml) {
+  if (!xml) return [];
+  const items = [];
+  const rssMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+  if (rssMatches.length > 0) {
+    for (const block of rssMatches) {
+      const title = stripHtmlToText(extractTagText(block, ["title"]));
+      const link = decodeHtmlEntities(extractTagText(block, ["link", "guid"])).trim();
+      const pubRaw = extractTagText(block, ["pubDate", "dc:date", "published", "updated"]);
+      const rawBody = extractTagText(block, ["content:encoded", "description", "summary"]);
+      const summary = stripHtmlToText(rawBody).slice(0, 2200);
+      const ts = pubRaw ? Date.parse(pubRaw) : NaN;
+      if (title && /^https?:\/\//i.test(link)) {
+        items.push({ title, url: link, publishedAt: Number.isFinite(ts) ? ts : 0, summary });
+      }
+    }
+    return items;
+  }
+
+  const atomMatches = xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
+  for (const block of atomMatches) {
+    const title = stripHtmlToText(extractTagText(block, ["title"]));
+    const link = extractAtomLink(block);
+    const pubRaw = extractTagText(block, ["published", "updated"]);
+    const rawBody = extractTagText(block, ["content", "summary"]);
+    const summary = stripHtmlToText(rawBody).slice(0, 2200);
+    const ts = pubRaw ? Date.parse(pubRaw) : NaN;
+    if (title && /^https?:\/\//i.test(link)) {
+      items.push({ title, url: link, publishedAt: Number.isFinite(ts) ? ts : 0, summary });
+    }
+  }
+  return items;
+}
+
+// ========== Stage 1: 多源采集 ==========
+async function fetchRssSource(src, nowMs) {
+  const xml = await fetchTextSafe(src.url, { timeoutMs: 10000, checkSsrf: false });
+  if (!xml) return [];
+  const parsed = parseFeedXml(xml);
+  const cutoff48 = nowMs - 48 * 3600 * 1000;
+  const cutoff72 = nowMs - 72 * 3600 * 1000;
+
+  let filtered = parsed.filter((item) => item.publishedAt === 0 || item.publishedAt >= cutoff48);
+  if (filtered.length === 0) {
+    filtered = parsed.filter((item) => item.publishedAt >= cutoff72).slice(0, 2);
+  }
+  if (src.filterRe) {
+    filtered = filtered.filter((item) => src.filterRe.test(`${item.title} ${item.summary.slice(0, 300)}`));
+  }
+
+  return filtered.slice(0, src.maxItems).map((item) => ({
+    dedupKey: normalizeUrl(item.url),
+    title: item.title,
+    url: item.url,
+    hnId: null,
+    hnUrl: null,
+    kids: [],
+    score: 0,
+    comments: 0,
+    region: src.region,
+    sources: [src.name],
+    sourceUrls: { [src.name]: item.url },
+    feedSummary: item.summary,
+    publishedAt: item.publishedAt || nowMs,
+  }));
+}
+
+async function fetchGitHubReleases(nowMs) {
+  const cutoff72 = nowMs - 72 * 3600 * 1000;
+  const headers = GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {};
+  const results = await Promise.allSettled(
+    GITHUB_RELEASE_REPOS.map(async ({ repo, label, region }) => {
+      const releases = await fetchJsonSafe(`https://api.github.com/repos/${repo}/releases?per_page=5`, {
+        timeoutMs: 8000,
+        headers,
+      });
+      if (!Array.isArray(releases)) return null;
+      const valid = releases.find((r) => {
+        if (!r || r.draft || r.prerelease) return false;
+        const tag = String(r.tag_name || "");
+        if (/nightly|alpha|beta|rc\b/i.test(tag)) return false;
+        const pub = Date.parse(r.published_at || "");
+        return Number.isFinite(pub) && pub >= cutoff72;
+      });
+      if (!valid) return null;
+      const url = valid.html_url;
+      const bodyText = String(valid.body || "")
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/\r/g, "")
+        .trim()
+        .slice(0, 2200);
+      return {
+        dedupKey: normalizeUrl(url),
+        title: `${label} 发布 ${valid.tag_name}${valid.name && valid.name !== valid.tag_name ? ` (${valid.name})` : ""}`,
+        url,
+        hnId: null,
+        hnUrl: null,
+        kids: [],
+        score: 0,
+        comments: 0,
+        region,
+        sources: ["GitHub Release"],
+        sourceUrls: { "GitHub Release": url },
+        feedSummary: bodyText,
+        publishedAt: Date.parse(valid.published_at),
+      };
+    })
+  );
+  return results
+    .filter((r) => r.status === "fulfilled" && r.value)
+    .map((r) => r.value);
+}
+
+async function fetchHackerNewsCandidates(nowMs) {
+  const ids = await fetchJsonSafe("https://hacker-news.firebaseio.com/v0/topstories.json", { timeoutMs: 10000 });
+  if (!Array.isArray(ids)) return [];
+  const top25 = ids.slice(0, 25);
+  const items = await Promise.allSettled(
+    top25.map((id) => fetchJsonSafe(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, { timeoutMs: 8000 }))
+  );
+
+  const stories = [];
+  for (const res of items) {
+    if (res.status !== "fulfilled" || !res.value) continue;
+    const s = res.value;
+    if (!s.title || s.type === "job" || s.deleted || s.dead) continue;
+    const hnUrl = `https://news.ycombinator.com/item?id=${s.id}`;
+    const hasUrl = Boolean(s.url);
+
+    if (hasUrl) {
+      try {
+        const host = new URL(s.url).hostname.toLowerCase();
+        if (BLOCKED_HN_DOMAINS.has(host)) continue;
+      } catch (_) {
+        continue;
+      }
+    } else {
+      // 保留高质量 Ask HN / Show HN 纯文本讨论贴
+      if (!s.text || Number(s.score || 0) < 80) continue;
+    }
+
+    const targetUrl = s.url || hnUrl;
+    stories.push({
+      dedupKey: normalizeUrl(targetUrl),
+      title: s.title,
+      url: targetUrl,
+      hnId: s.id,
+      hnUrl,
+      kids: Array.isArray(s.kids) ? s.kids.slice(0, 12) : [],
+      score: Number(s.score || 0),
+      comments: Number(s.descendants || 0),
+      region: "global",
+      sources: ["Hacker News"],
+      sourceUrls: { "Hacker News": hnUrl },
+      feedSummary: s.text ? stripHtmlToText(s.text).slice(0, 1500) : "",
+      publishedAt: s.time ? s.time * 1000 : nowMs,
+    });
+  }
+
+  stories.sort((a, b) => b.score - a.score);
+  return stories.slice(0, 15);
+}
+
+async function fetchLobstersCandidates(nowMs) {
+  const list = await fetchJsonSafe("https://lobste.rs/hottest.json", { timeoutMs: 10000 });
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item) => item && item.title && item.url)
+    .slice(0, 8)
+    .map((item) => ({
+      dedupKey: normalizeUrl(item.url),
+      title: item.title,
+      url: item.url,
+      hnId: null,
+      hnUrl: null,
+      kids: [],
+      score: Number(item.score || 0),
+      comments: Number(item.comment_count || 0),
+      region: "global",
+      sources: ["Lobste.rs"],
+      sourceUrls: { "Lobste.rs": item.comments_url || item.short_id_url || item.url },
+      feedSummary: Array.isArray(item.tags) && item.tags.length > 0 ? `标签: ${item.tags.join(", ")}` : "",
+      publishedAt: item.created_at ? Date.parse(item.created_at) : nowMs,
+    }));
+}
+
+async function collectAllCandidates(seenMap) {
+  const nowMs = Date.now();
+  const tasks = [
+    ...RSS_SOURCES.map(async (src) => ({ name: src.name, items: await fetchRssSource(src, nowMs) })),
+    fetchGitHubReleases(nowMs).then((items) => ({ name: "GitHub Release", items })),
+    fetchHackerNewsCandidates(nowMs).then((items) => ({ name: "Hacker News", items })),
+    fetchLobstersCandidates(nowMs).then((items) => ({ name: "Lobste.rs", items })),
+  ];
+
+  const settled = await Promise.allSettled(tasks);
+  const rawList = [];
+  const sourceStats = [];
+
+  for (const res of settled) {
+    if (res.status === "fulfilled") {
+      const { name, items } = res.value;
+      sourceStats.push(`${name}:${items.length}`);
+      rawList.push(...items);
+    } else {
+      sourceStats.push(`失败(${res.reason?.message || "err"})`);
+    }
+  }
+  log("INFO", `各来源采集统计: ${sourceStats.join(" | ")}`);
+
+  // 按标准化 URL 合并共振条目，并过滤跨日去重
+  const byKey = new Map();
+  let skippedSeen = 0;
+  for (const item of rawList) {
+    if (!FLAGS.ignoreSeen && seenMap[item.dedupKey]) {
+      skippedSeen += 1;
+      continue;
+    }
+    const existing = byKey.get(item.dedupKey);
+    if (!existing) {
+      byKey.set(item.dedupKey, item);
+    } else {
+      for (const s of item.sources) {
+        if (!existing.sources.includes(s)) existing.sources.push(s);
+      }
+      Object.assign(existing.sourceUrls, item.sourceUrls);
+      if (item.hnId && !existing.hnId) {
+        existing.hnId = item.hnId;
+        existing.hnUrl = item.hnUrl;
+        existing.kids = item.kids;
+        existing.score = item.score;
+        existing.comments = item.comments;
+      } else {
+        existing.score = Math.max(existing.score, item.score);
+        existing.comments = Math.max(existing.comments, item.comments);
+      }
+      if ((item.feedSummary || "").length > (existing.feedSummary || "").length) {
+        existing.feedSummary = item.feedSummary;
+      }
+    }
+  }
+
+  const merged = Array.from(byKey.values());
+  log("SUCCESS", `Stage 1 完成: 原始 ${rawList.length} 条，去重过滤历史 ${skippedSeen} 条，进入初筛 ${merged.length} 条`);
+  return { candidates: merged, sourceStats };
+}
+
+// ========== Stage 3 辅助: 富化正文 + HN 评论 + GitHub README ==========
+function fetchTwitterContent(url) {
+  return new Promise((resolve) => {
     try {
-      if (depth > MAX_REDIRECTS) return resolve(null);
-
-      // 优先检测 Twitter
-      if (isTwitterUrl(url)) {
-        const twitterContent = await fetchTwitterContent(url);
-        if (twitterContent) {
-          return resolve(twitterContent);
-        }
-      }
-
-      // SSRF 防护
-      if (!(await isSafeUrl(url))) return resolve(null);
-      
-      // 原有逻辑
-      const urlObj = new URL(url);
-      if (url.endsWith(".pdf") || url.includes("youtube.com") || url.includes("youtu.be")) {
-        return resolve(null);
-      }
-      const lib = urlObj.protocol === "https:" ? https : http;
-      const req = lib.get(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; HNDigest/1.0)" }, timeout: 8000 }, (res) => {
-        if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
-          res.resume();
-          let next;
-          try { next = new URL(res.headers.location, url).toString(); } catch (e) { return resolve(null); }
-          return fetchArticleContent(next, depth + 1).then(resolve).catch(() => resolve(null));
-        }
-        if (res.statusCode !== 200) { res.resume(); return resolve(null); }
+      const match = url.match(/\/status\/(\d+)/);
+      if (!match) return resolve(null);
+      const apiUrl = `https://api.fxtwitter.com/status/${match[1]}`;
+      const req = https.get(apiUrl, { headers: { "User-Agent": USER_AGENT }, timeout: 10000 }, (res) => {
         res.setEncoding("utf8");
         let data = "";
-        res.on("data", (chunk) => { if (data.length < MAX_BODY_SIZE) data += chunk; });
+        res.on("data", (c) => { data += c; });
         res.on("end", () => {
-          const text = data
-            .replace(/<script[\s\S]*?<\/script>/gi, "")
-            .replace(/<style[\s\S]*?<\/style>/gi, "")
-            .replace(/<[^>]+>/g, " ")
-            .replace(/\s+/g, " ")
-            .trim()
-            .replace(/\uFFFD/g, "")
-            .substring(0, 3000);
-          resolve(text.length > 100 ? text : null);
+          try {
+            const tweet = JSON.parse(data).tweet;
+            if (tweet && tweet.text) {
+              return resolve(`@${tweet.author?.screen_name || "unknown"}: ${tweet.text}`);
+            }
+          } catch (_) {}
+          resolve(null);
         });
-        res.on("error", () => resolve(null));
       });
       req.on("error", () => resolve(null));
       req.on("timeout", () => { req.destroy(); resolve(null); });
-    } catch (e) {
+    } catch (_) {
       resolve(null);
     }
   });
 }
 
-// ========== AI API 调用（优先 Gemini，保留 DeepSeek 兼容回退）==========
+async function fetchGitHubRepoContext(url) {
+  const m = url.match(/^https?:\/\/github\.com\/([^/]+)\/([^/#?]+)/i);
+  if (!m) return null;
+  const owner = m[1];
+  const repo = m[2].replace(/\.git$/i, "");
+  if (["topics", "explore", "trending", "orgs", "users", "settings"].includes(owner.toLowerCase())) return null;
+  const headers = GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {};
+  try {
+    const [info, readmeText] = await Promise.all([
+      fetchJsonSafe(`https://api.github.com/repos/${owner}/${repo}`, { timeoutMs: 8000, headers }).catch(() => null),
+      fetchTextSafe(`https://api.github.com/repos/${owner}/${repo}/readme`, {
+        timeoutMs: 8000,
+        headers: { ...headers, Accept: "application/vnd.github.raw+json" },
+        checkSsrf: false,
+      }).catch(() => null),
+    ]);
+    const parts = [];
+    if (info) {
+      parts.push(`GitHub 仓库: ${info.full_name} (⭐ ${info.stargazers_count || 0}, 语言: ${info.language || "未知"})`);
+      if (info.description) parts.push(`简介: ${info.description}`);
+    }
+    if (readmeText) {
+      parts.push(`README 节选:\n${readmeText.replace(/\r/g, "").slice(0, 3800)}`);
+    }
+    return parts.length > 0 ? parts.join("\n") : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function fetchArticleContent(url) {
+  if (!url) return null;
+  if (/https?:\/\/(www\.)?(twitter\.com|x\.com)\/[^/]+\/status\/\d+/i.test(url)) {
+    const tw = await fetchTwitterContent(url);
+    if (tw) return tw;
+  }
+  if (/^https?:\/\/github\.com\/[^/]+\/[^/#?]+\/?$/i.test(url)) {
+    const gh = await fetchGitHubRepoContext(url);
+    if (gh) return gh;
+  }
+  if (/\.(pdf|png|jpe?g|gif|webp|mp4|zip)$/i.test(url) || /youtube\.com|youtu\.be/i.test(url)) {
+    return null;
+  }
+  const html = await fetchTextSafe(url, { timeoutMs: 9000, checkSsrf: true });
+  if (!html) return null;
+
+  // 优先提取 <article> 或 <main> 主体区域
+  const articleMatch = html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i);
+  const mainMatch = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i);
+  const primaryText = articleMatch ? stripHtmlToText(articleMatch[1]) : "";
+  const mainText = mainMatch ? stripHtmlToText(mainMatch[1]) : "";
+  let bodyText = primaryText.length > 400 ? primaryText : mainText.length > 400 ? mainText : stripHtmlToText(html);
+
+  if (bodyText.length < 150) {
+    const metaMatch =
+      html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) ||
+      html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i);
+    if (metaMatch && metaMatch[1]) {
+      bodyText = decodeHtmlEntities(metaMatch[1]).trim();
+    }
+  }
+  return bodyText.length > 80 ? bodyText.slice(0, 4500) : null;
+}
+
+async function fetchHNTopComments(kids = [], limit = 6) {
+  if (!Array.isArray(kids) || kids.length === 0) return [];
+  const res = await Promise.allSettled(
+    kids.slice(0, 10).map((id) =>
+      fetchJsonSafe(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, { timeoutMs: 6000 })
+    )
+  );
+  const out = [];
+  for (const r of res) {
+    if (r.status !== "fulfilled" || !r.value) continue;
+    const c = r.value;
+    if (c.deleted || c.dead || !c.text) continue;
+    const clean = stripHtmlToText(c.text).replace(/\n+/g, " ").slice(0, 320);
+    if (clean.length >= 25) {
+      out.push(`${c.by || "user"}: ${clean}`);
+    }
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+// ========== AI 调用与成本统计 ==========
 const geminiUsage = {};
 
 function recordGeminiUsage(modelName, usage) {
   if (!usage) return;
   if (!geminiUsage[modelName]) {
-    geminiUsage[modelName] = {
-      calls: 0,
-      promptTokens: 0,
-      outputTokens: 0,
-      thoughtsTokens: 0,
-    };
+    geminiUsage[modelName] = { calls: 0, promptTokens: 0, outputTokens: 0, thoughtsTokens: 0 };
   }
   const u = geminiUsage[modelName];
   u.calls += 1;
@@ -364,20 +744,28 @@ function estimateGeminiCostUsd(tracker = geminiUsage) {
   return { totalPrompt, totalOutput, totalThoughts, totalTokens, totalUsd, details, summaryText };
 }
 
-async function callGeminiAPI(prompt, model, useThinking) {
+const SYSTEM_PROMPT = `你是资深中文科技与 AI 应用情报编辑。输出规范：
+1) 只用简体中文，直接输出正文，不要寒暄、元解释或“摘要：”前缀；
+2) 严禁输出任何 Markdown 标题（# ## ### 等）或原始 HTML 标签；
+3) 严格依据提供的原文、官方公告与社区评论归纳，绝不编造数字、版本号、日期或公司动作；
+4) 聚焦产品能力、应用场景、工程价值与国内生态影响，避免空话套话。`;
+
+async function callGeminiAPI(prompt, model, useThinking, { jsonMode = false, maxOutputTokens = 4096, systemPrompt = SYSTEM_PROMPT } = {}) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const shouldThink =
+    !jsonMode &&
     useThinking &&
     !/flash-lite/i.test(model) &&
     GEMINI_THINKING_LEVEL &&
     GEMINI_THINKING_LEVEL !== "OFF";
 
   const body = {
-    systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+    systemInstruction: { parts: [{ text: systemPrompt }] },
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
-      temperature: 0.3,
-      maxOutputTokens: 4096,
+      temperature: jsonMode ? 0.1 : 0.3,
+      maxOutputTokens,
+      ...(jsonMode ? { responseMimeType: "application/json" } : {}),
       ...(shouldThink ? { thinkingConfig: { thinkingLevel: GEMINI_THINKING_LEVEL } } : {}),
     },
   };
@@ -412,100 +800,74 @@ async function callGeminiAPI(prompt, model, useThinking) {
     recordGeminiUsage(model, parsed.usageMetadata);
   }
 
-  return (
-    parsed.candidates?.[0]?.content?.parts
-      ?.map((p) => p.text || "")
-      .join("") || ""
-  );
+  return parsed.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
 }
 
-function callDeepSeekOnce(prompt) {
+function callDeepSeekOnce(prompt, systemPrompt = SYSTEM_PROMPT) {
   return new Promise((innerResolve, innerReject) => {
     const data = JSON.stringify({
       model: "deepseek-v4-flash",
       max_tokens: 4000,
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: systemPrompt },
         { role: "user", content: prompt },
       ],
     });
-
-    const options = {
-      hostname: "api.deepseek.com",
-      port: 443,
-      path: "/v1/chat/completions",
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${DEEPSEEK_API_KEY}`,
-        "Content-Length": Buffer.byteLength(data),
+    const req = https.request(
+      {
+        hostname: "api.deepseek.com",
+        port: 443,
+        path: "/v1/chat/completions",
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+          "Content-Length": Buffer.byteLength(data),
+        },
+        timeout: 30000,
       },
-      timeout: 30000,
-    };
-
-    const req = https.request(options, (res) => {
-      res.setEncoding("utf8");
-      let responseData = "";
-      res.on("data", (chunk) => { responseData += chunk; });
-      res.on("end", () => {
-        try {
-          const parsed = JSON.parse(responseData);
-          if (parsed.error) {
-            const errorType = parsed.error.type || "unknown";
-            const errorMsg = parsed.error.message || "Unknown error";
-            if (res.statusCode === 429) {
-              innerReject({ code: 429, message: errorMsg });
+      (res) => {
+        res.setEncoding("utf8");
+        let responseData = "";
+        res.on("data", (chunk) => { responseData += chunk; });
+        res.on("end", () => {
+          try {
+            const parsed = JSON.parse(responseData);
+            if (parsed.error) {
+              innerReject({ code: res.statusCode, message: parsed.error.message || "Unknown error" });
             } else {
-              log("ERROR", `API 错误: ${res.statusCode} ${errorType}: ${errorMsg}`);
-              innerReject({ code: res.statusCode, message: errorMsg });
+              innerResolve(parsed.choices?.[0]?.message?.content || "");
             }
-          } else {
-            const text = parsed.choices?.[0]?.message?.content || "";
-            innerResolve(text);
+          } catch (e) {
+            innerReject({ code: 500, message: e.message });
           }
-        } catch (e) {
-          log("ERROR", `解析响应失败: ${e.message}`);
-          innerReject({ code: 500, message: e.message });
-        }
-      });
-    });
-
+        });
+      }
+    );
     req.on("error", (err) => innerReject({ code: 0, message: err.message }));
-    req.on("timeout", () => {
-      req.destroy();
-      innerReject({ code: 0, message: "请求超时" });
-    });
-
+    req.on("timeout", () => { req.destroy(); innerReject({ code: 0, message: "请求超时" }); });
     req.write(data);
     req.end();
   });
 }
 
-async function callAI(prompt, { model = GEMINI_MODEL, retries = 2, useThinking = true } = {}) {
+async function callAI(prompt, { model = GEMINI_MODEL, retries = 2, useThinking = true, jsonMode = false, maxOutputTokens = 4096, systemPrompt = SYSTEM_PROMPT } = {}) {
   for (let attempt = 1; attempt <= retries + 1; attempt++) {
     try {
-      const result = USE_GEMINI
-        ? await callGeminiAPI(prompt, model, useThinking)
-        : await callDeepSeekOnce(prompt);
-
-      // 后处理：强制清除 AI 输出中的所有 Markdown 标题行（# ## ### 等）
-      return result
-        .replace(/\uFFFD/g, "")
-        .split("\n")
-        .filter((line) => !line.trimStart().startsWith("#"))
-        .join("\n")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim();
+      const raw = USE_GEMINI
+        ? await callGeminiAPI(prompt, model, useThinking, { jsonMode, maxOutputTokens, systemPrompt })
+        : await callDeepSeekOnce(prompt, systemPrompt);
+      return jsonMode ? raw.trim() : sanitizeMarkdown(raw);
     } catch (error) {
       if (error.code === 429 && attempt <= retries) {
         const waitTime = attempt * 10000 + 5000;
-        log("WARN", `API 限流 (429)，等待 ${waitTime / 1000} 秒后重试 (${attempt}/${retries})`);
+        log("WARN", `API 限流 (429)，等待 ${waitTime / 1000}s 重试 (${attempt}/${retries})`);
         await new Promise((r) => setTimeout(r, waitTime));
       } else if (attempt <= retries) {
-        log("WARN", `API 错误，等待 2 秒后重试 (${attempt}/${retries})`, { error: error.message });
+        log("WARN", `API 错误，等待 2s 重试 (${attempt}/${retries}): ${error.message}`);
         await new Promise((r) => setTimeout(r, 2000));
       } else {
-        log("ERROR", "API 调用最终失败", { error: error.message });
+        log("ERROR", `API 调用最终失败: ${error.message}`);
         return "";
       }
     }
@@ -513,264 +875,470 @@ async function callAI(prompt, { model = GEMINI_MODEL, retries = 2, useThinking =
   return "";
 }
 
+// ========== Stage 2: 跨源语义去重、共振合并与板块配额筛选 ==========
+function fallbackSelectSections(candidates) {
+  const cn = candidates.map((c, idx) => ({ c, idx })).filter((x) => x.c.region === "cn");
+  const global = candidates.map((c, idx) => ({ c, idx })).filter((x) => x.c.region !== "cn");
+  const used = new Set();
+  const pick = (pool, count) => {
+    const out = [];
+    for (const item of pool) {
+      if (used.has(item.idx)) continue;
+      used.add(item.idx);
+      out.push({ idx: item.idx, merged_indices: [] });
+      if (out.length >= count) break;
+    }
+    return out;
+  };
+  const cn_bigtech = pick(cn, 3);
+  const ai_apps = pick(global.filter((x) => /ai|agent|llm|model|mcp|copilot|claude|gemini|openai/i.test(x.c.title)), 3);
+  const engineering = pick(global, 3);
+  const quick_bites = pick([...cn, ...global], 8);
+  return {
+    cn_bigtech,
+    ai_apps,
+    engineering,
+    quick_bites,
+    daily_tags: ["AI应用", "大模型", "国内大厂", "开源工程"],
+  };
+}
 
-async function main() {
-  const startTime = Date.now();
-  log("INFO", "========== 启动 HN Daily Digest (改进版) ==========");
-  
+async function screenAndAllocateSections(candidates) {
+  const compactList = candidates.map((c, idx) => ({
+    idx,
+    sources: c.sources,
+    region: c.region,
+    title: c.title,
+    score: c.score || undefined,
+    comments: c.comments || undefined,
+    snippet: (c.feedSummary || "").replace(/\s+/g, " ").slice(0, 140),
+  }));
+
+  const screenSystem = "你是严谨的科技日报主编，只输出合法 JSON，不输出任何额外说明或 Markdown 代码块。";
+  const screenPrompt = `请从以下多源候选新闻/发布列表中筛选、去重并分配版块，用于今日《AI 与科技日报》。
+
+读者偏好（重要）：
+1. 强烈偏重 **AI 应用落地、Agent 工作流、开发工具、实用产品/模型发布**，以及 **国内大厂（阿里/通义千问、字节/豆包/扣子、腾讯/混元、华为、百度、DeepSeek、智谱、Kimi 等）与国产开源 AI 动态**；
+2. 剔除纯时政/地缘政治争议、纯社会八卦、单纯消费数码折扣促销、与软件/AI无关的纯图片漫画；
+3. **跨源同一事件去重**：若多个条目报道同一件事（例如英文官方博客、HN、国内媒体报道同一个模型或漏洞），只保留信息最完整的一条作为主条目 idx，把其余重复条目的编号放入 merged_indices，避免日报里重复出现；
+4. 同一产品/主题不要在同一版块扎堆。
+
+输出 JSON Schema：
+{
+  "cn_bigtech": [{ "idx": number, "merged_indices": number[] }],  // 3-4条：国内大厂动态、国产 AI 模型/应用/开源发布
+  "ai_apps": [{ "idx": number, "merged_indices": number[] }],     // 3-4条：AI 应用、Agent、编程工具、前沿模型应用
+  "engineering": [{ "idx": number, "merged_indices": number[] }], // 2-3条：工程架构、开发者平台、开源与安全高价值精选
+  "quick_bites": [{ "idx": number, "merged_indices": number[] }], // 8-10条：其余高价值快讯（不与上面三个版块重复）
+  "daily_tags": string[]                                          // 4-6个精准中文或英文实体/主题标签（如 "DeepSeek", "AI Agent", "OpenCode"）
+}
+
+候选列表（共 ${compactList.length} 条）：
+${JSON.stringify(compactList)}`;
+
+  const raw = await callAI(screenPrompt, {
+    model: GEMINI_BRIEF_MODEL,
+    useThinking: false,
+    jsonMode: true,
+    maxOutputTokens: 2048,
+    systemPrompt: screenSystem,
+  });
+
+  if (!raw) return fallbackSelectSections(candidates);
+
   try {
-    // 第一步：获取 HN 热门故事（带重试）
-    log("INFO", "第一步: 从 Hacker News 获取热门故事...");
-    const storyIds = await fetchHNStories(3); // 3次重试
-    
-    if (storyIds.length === 0) {
-      log("ERROR", "无法连接到 Hacker News，任务终止");
-      process.exit(1);
-    }
-
-    // 第二步：获取故事详情
-    log("INFO", `第二步: 获取故事详情 (${Math.min(storyIds.length, 20)} 篇)...`);
-    const stories = [];
-    for (let i = 0; i < Math.min(storyIds.length, 20); i++) {
-      const story = await fetchStory(storyIds[i]);
-      if (story && story.title && story.url) {
-        stories.push({
-          id: story.id,
-          title: story.title,
-          url: story.url,
-          score: story.score || 0,
-          time: story.time,
-          comments: story.descendants || 0,
-        });
+    const cleaned = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    const seenIdx = new Set();
+    const sanitizeSection = (arr, maxLen) => {
+      if (!Array.isArray(arr)) return [];
+      const res = [];
+      for (const entry of arr) {
+        const idx = typeof entry === "number" ? entry : Number(entry?.idx);
+        if (!Number.isInteger(idx) || idx < 0 || idx >= candidates.length || seenIdx.has(idx)) continue;
+        seenIdx.add(idx);
+        const merged = Array.isArray(entry?.merged_indices)
+          ? entry.merged_indices
+              .map(Number)
+              .filter((m) => Number.isInteger(m) && m >= 0 && m < candidates.length && !seenIdx.has(m))
+          : [];
+        merged.forEach((m) => seenIdx.add(m));
+        res.push({ idx, merged_indices: merged });
+        if (res.length >= maxLen) break;
       }
-      process.stdout.write(`\r  进度: ${i + 1}/20`);
-    }
-    console.log("");
-    log("SUCCESS", `获取到 ${stories.length} 篇有效文章`);
+      return res;
+    };
 
-    if (stories.length === 0) {
-      log("ERROR", "没有获取到有效文章，任务终止");
-      process.exit(1);
-    }
+    const cn_bigtech = sanitizeSection(parsed.cn_bigtech, 4);
+    const ai_apps = sanitizeSection(parsed.ai_apps, 4);
+    const engineering = sanitizeSection(parsed.engineering, 3);
+    const quick_bites = sanitizeSection(parsed.quick_bites, 10);
 
-    // 第三步：按热度排序并生成宏观趋势摘要
-    stories.sort((a, b) => b.score - a.score);
-    log("INFO", `第三步: 生成宏观趋势摘要 (${AI_LABEL})...`);
-    const topStoriesText = stories
-      .slice(0, 10)
-      .map((s, i) => `${i + 1}. 《${s.title}》 (${s.score}⭐ · ${s.comments}💬)`)
-      .join("\n");
-
-    const trendPrompt = `请基于以下 Hacker News 今日热门文章，用简体中文写一段 3-5 句的"今日看点"，概括当天技术圈的主要趋势与热点。
-
-【今日热门文章（Top 10，按热度排序）】
-${topStoriesText}
-
-要求：
-- 从标题和热度中归纳共同主题与对比，不要臆造标题之外的具体事实。
-- 若文章之间没有明显共性，就如实介绍几类热点，不要强行总结。
-- 直接输出段落，不要列表、标题或 HTML。`;
-
-    const summary = await callAI(trendPrompt, { model: GEMINI_MODEL, useThinking: true });
-    if (summary) {
-      log("SUCCESS", "宏观趋势摘要生成完成");
-    } else {
-      log("WARN", "宏观趋势摘要生成失败，将使用默认文本");
+    if (cn_bigtech.length + ai_apps.length + engineering.length < 4) {
+      return fallbackSelectSections(candidates);
     }
 
-    // 第四步：为 Top 10 文章生成详细摘要（4 并发）
-    log("INFO", "第四步: 为 Top 10 文章生成详细摘要 (4 并发)...");
-    const topStories = stories.slice(0, 10);
-    const summaries = {};
-    let successCount = 0;
+    const daily_tags = Array.isArray(parsed.daily_tags)
+      ? parsed.daily_tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 6)
+      : ["AI应用", "大模型", "国内大厂"];
 
-    const CONCURRENCY = 4;
-    async function processWithConcurrency(items, fn) {
-      let idx = 0;
-      async function worker() {
-        while (idx < items.length) {
-          const i = idx++;
-          await fn(items[i], i);
-        }
-      }
-      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-    }
-
-    await processWithConcurrency(topStories, async (story, i) => {
-      const articleContent = await fetchArticleContent(story.url);
-      const contentSection = articleContent
-        ? `\n原文内容（节选）:\n${articleContent}\n`
-        : `\n（原文无法抓取，请根据标题和你的知识进行分析）\n`;
-
-    const summaryPrompt = `请用简体中文为下面这篇文章写一篇内容摘要（300-500字，自然段落），把文章的核心内容交代清楚。
-
-文章标题: ${story.title}
-文章链接: ${story.url}
-${contentSection}
-要求：
-- 重点是让没读过原文的人也能明白：这篇文章到底讲了什么、核心观点是什么、有哪些关键信息。
-- 建议按 3 段组织：第1段概述文章主题与核心内容；第2段展开 2-3 个关键要点，用**粗体**标出重点词；第3段简短说明值得关注的原因（不超过2句，没有独特价值可略去）。
-- 只依据原文信息，不要编造具体数字、日期、人名或细节。
-- 不要输出标题、HTML 或"摘要："标签。`;
-
-      const summaryText = await callAI(summaryPrompt, { model: GEMINI_MODEL, useThinking: true });
-      if (summaryText) {
-        summaries[story.id] = summaryText;
-        successCount++;
-        log("INFO", `  ✓ Top ${i + 1}: ${story.title.substring(0, 40)}`);
-      } else {
-        summaries[story.id] = `**${story.title}** 的详细分析正在生成中，请稍后查看更新版本。`;
-        log("WARN", `  ✗ Top ${i + 1}: ${story.title.substring(0, 40)} 摘要失败`);
-      }
-    });
-    log("SUCCESS", `详细摘要生成完成 (成功: ${successCount}/${topStories.length})`);
-
-    // 第五步：为 11-20 文章生成简短介绍（4 并发）
-    log("INFO", "第五步: 为 11-20 文章生成简短介绍 (4 并发)...");
-    const moreStories = stories.slice(10, 20);
-    const briefSummaries = {};
-    let briefSuccessCount = 0;
-
-    await processWithConcurrency(moreStories, async (story, i) => {
-      const briefContent = await fetchArticleContent(story.url);
-      const briefSection = briefContent ? `\n原文内容（节选）:\n${briefContent.substring(0, 1000)}\n` : "";
-
-    const briefPrompt = `请为下面这篇文章写一句中文简介。
-
-文章标题: ${story.title}
-文章链接: ${story.url}
-${briefSection}
-要求：
-- 一句话，不超过 50 个汉字，直接输出这句话本身。
-- 概括这篇文章的核心内容或价值，不要重复标题，不要输出任何解释、分析、列表或 HTML。
-- 只依据标题/原文信息，不要编造细节。`;
-
-      const brief = await callAI(briefPrompt, { model: GEMINI_BRIEF_MODEL, useThinking: false });
-      if (brief) {
-        briefSummaries[story.id] = brief;
-        briefSuccessCount++;
-        log("INFO", `  ✓ #${i + 11}: ${story.title.substring(0, 40)}`);
-      } else {
-        briefSummaries[story.id] = "内容简介生成中...";
-        log("WARN", `  ✗ #${i + 11}: ${story.title.substring(0, 40)} 简介失败`);
-      }
-    });
-    log("SUCCESS", `简短介绍生成完成 (成功: ${briefSuccessCount}/${moreStories.length})`);
-
-    // 第六步：生成 Markdown 报告
-    log("INFO", "第六步: 生成 Markdown 报告...");
-
-    const timeInfo = getBeijingTimeInfo();
-    const dateStr = timeInfo.dateStr;
-    const filename = `${dateStr}-hn-daily-digest.md`;
-
-    let report = `---\ntitle: "HN Daily Digest: ${dateStr}"\ndate: ${timeInfo.isoTime}\ndraft: false\ntags: ["hacker-news", "AI", "tech-news", "daily-digest"]\ncategories: ["Technology", "News Analysis"]\n---\n\n`;
-    report += `# 📰 HN 每日精选日报\n\n`;
-    report += `**生成时间**: ${timeInfo.displayTime}\n`;
-    report += `**数据来源**: Hacker News (https://news.ycombinator.com)\n`;
-    report += `**AI 分析**: ${AI_LABEL}\n\n`;
-
-    report += `## 📝 今日看点\n\n`;
-    report += summary ? `${summary}\n\n` : `*分析中...*\n\n`;
-
-    report += `## 🏆 今日必读 (Top 10)\n\n`;
-    topStories.forEach((story, idx) => {
-      const stars = "⭐".repeat(Math.min(5, Math.ceil(story.score / 100)));
-      const hnUrl = `https://news.ycombinator.com/item?id=${story.id}`;
-
-      report += `### ${idx + 1}. ${story.title}\n\n`;
-      report += `**原帖链接**: [HN 讨论](${hnUrl})\n`;
-      report += `**原文链接**: [${new URL(story.url).hostname}](${story.url})\n`;
-      report += `**热度**: ${stars} ${story.score} 分 | **讨论**: 💬 ${story.comments} 条\n\n`;
-      report += summaries[story.id] ? `${summaries[story.id]}\n\n` : `*摘要生成中...*\n\n`;
-      report += `---\n\n`;
-    });
-
-    report += `## 📑 更多热门文章 (11-20)\n\n`;
-    stories.slice(10, 20).forEach((story, idx) => {
-      const stars = "⭐".repeat(Math.min(3, Math.ceil(story.score / 150)));
-      const hnUrl = `https://news.ycombinator.com/item?id=${story.id}`;
-      report += `#### ${idx + 11}. ${story.title}\n`;
-      report += `   ${stars} ${story.score} 分 · 💬 ${story.comments} 条\n`;
-      report += `   [HN 讨论](${hnUrl}) · [原文](${story.url})\n`;
-      if (briefSummaries[story.id]) {
-        report += `   > ${briefSummaries[story.id]}\n`;
-      }
-      report += `\n`;
-    });
-
-    report += `---\n\n`;
-    report += `## 📊 统计信息\n\n`;
-    const avgScore = Math.round(stories.reduce((a, b) => a + b.score, 0) / stories.length);
-    const totalComments = stories.reduce((a, b) => a + b.comments, 0);
-    const topStory = stories[0];
-    const mostCommented = stories.sort((a, b) => b.comments - a.comments)[0];
-
-    report += `| 指标 | 数值 |\n`;
-    report += `|------|------|\n`;
-    report += `| 平均热度 | ${avgScore} 分 |\n`;
-    report += `| 总讨论数 | ${totalComments} 条 |\n`;
-    report += `| 最热文章 | "${topStory.title}" (${topStory.score}⭐) |\n`;
-    report += `| 讨论最多 | "${mostCommented.title}" (${mostCommented.comments}💬) |\n\n`;
-
-    report += `*本报告由 HN Daily Digest 自动生成 (${AI_LABEL})*\n`;
-
-    const outputFile = path.join(process.cwd(), filename);
-    fs.writeFileSync(outputFile, report);
-    log("SUCCESS", `报告已保存: ${outputFile}`);
-
-    const duration = ((Date.now() - startTime) / 1000).toFixed(1);
-    log("SUCCESS", `========== 任务完成! (用时: ${duration}秒) ==========`);
-    log("INFO", `文件名: ${filename}`);
-    log("INFO", `文章数: ${stories.length} 篇`);
-    log("INFO", `平均热度: ${avgScore} 分`);
-    log("INFO", `总讨论数: ${totalComments} 条`);
-    log("INFO", `详细摘要成功率: ${successCount}/${topStories.length}`);
-    log("INFO", `简短介绍成功率: ${briefSuccessCount}/${moreStories.length}`);
-    if (USE_GEMINI) {
-      const costInfo = estimateGeminiCostUsd(geminiUsage);
-      log("INFO", `Gemini Token 与成本统计: ${costInfo.summaryText}`);
-      for (const d of costInfo.details) {
-        log("INFO", `  · ${d}`);
-      }
-    }
-
-    // 发布前检查：AI 摘要成功率过低时放弃发布，让 CI 显示失败，避免发布大量兜底文本
-    const totalNeeded = topStories.length + moreStories.length;
-    const totalOk = successCount + briefSuccessCount;
-    const successRate = totalNeeded ? totalOk / totalNeeded : 0;
-    if (successRate < 0.5) {
-      log("ERROR", `AI 摘要成功率过低 (${successCount}/${topStories.length} + ${briefSuccessCount}/${moreStories.length})，放弃发布，请检查 API`);
-      process.exit(1);
-    }
-
-    // GitHub Actions 自动发布
-    if (process.env.GITHUB_ACTIONS) {
-      const { execSync } = require("child_process");
-      const postsDir = process.env.POSTS_DIR || "content/posts";
-      const dest = path.join(postsDir, filename);
-      fs.copyFileSync(outputFile, dest);
-      log("SUCCESS", `报告已复制到: ${dest}`);
-      execSync(`git config user.email "actions@github.com"`);
-      execSync(`git config user.name "GitHub Actions"`);
-      execSync(`git add ${dest}`);
-      const status = execSync("git status --porcelain", { encoding: "utf8" }).trim();
-      if (status) {
-        execSync(`git commit -m "digest: HN Daily Digest ${dateStr}"`);
-        execSync(`git push origin master`);
-        log("SUCCESS", "已推送到 GitHub，将触发 Cloudflare Pages 自动部署");
-      } else {
-        log("INFO", "日报内容无变化，跳过提交");
-      }
-    }
-
-  } catch (error) {
-    log("ERROR", "任务执行失败", { error: error.message, stack: error.stack });
-    process.exit(1);
+    return { cn_bigtech, ai_apps, engineering, quick_bites, daily_tags };
+  } catch (err) {
+    log("WARN", `Stage 2 JSON 解析失败，启用规则兜底筛选: ${err.message}`);
+    return fallbackSelectSections(candidates);
   }
 }
 
+function hydrateEntry(candidates, slot) {
+  const primary = { ...candidates[slot.idx], sources: [...candidates[slot.idx].sources], sourceUrls: { ...candidates[slot.idx].sourceUrls } };
+  for (const mIdx of slot.merged_indices || []) {
+    const extra = candidates[mIdx];
+    if (!extra) continue;
+    for (const s of extra.sources) {
+      if (!primary.sources.includes(s)) primary.sources.push(s);
+    }
+    Object.assign(primary.sourceUrls, extra.sourceUrls);
+    if (extra.hnId && !primary.hnId) {
+      primary.hnId = extra.hnId;
+      primary.hnUrl = extra.hnUrl;
+      primary.kids = extra.kids;
+      primary.score = extra.score;
+      primary.comments = extra.comments;
+    }
+    if (!primary.feedSummary && extra.feedSummary) {
+      primary.feedSummary = extra.feedSummary;
+    }
+  }
+  return primary;
+}
+
+// ========== Stage 3: 并发摘要 ==========
+async function runWithConcurrency(items, concurrency, fn) {
+  let idx = 0;
+  async function worker() {
+    while (idx < items.length) {
+      const cur = idx++;
+      await fn(items[cur], cur);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length || 1) }, worker));
+}
+
+async function summarizeDeepItem(item) {
+  const [scraped, hnComments] = await Promise.all([
+    item.feedSummary && item.feedSummary.length >= 650 ? Promise.resolve(null) : fetchArticleContent(item.url),
+    item.hnId ? fetchHNTopComments(item.kids, 6) : Promise.resolve([]),
+  ]);
+
+  const rawBody = [item.feedSummary, scraped].filter(Boolean).join("\n\n").slice(0, 4500);
+  const hasRichBody = rawBody.length >= 160;
+  const hasComments = hnComments.length > 0;
+
+  const contentBlock = hasRichBody
+    ? `\n参考正文/公告节选:\n${rawBody}\n`
+    : `\n（注：原文页面无法抓取完整正文，请仅依据标题${item.feedSummary ? "与简短摘要" : ""}保守概括，控制在 2-3 句以内，禁止脑补未出现的数字或细节）\n`;
+  const commentsBlock = hasComments
+    ? `\nHacker News 高赞社区评论节选:\n${hnComments.map((c, i) => `${i + 1}. ${c}`).join("\n")}\n`
+    : "";
+
+  const prompt = `请用简体中文为下面这条科技动态撰写精读摘要：
+
+标题: ${item.title}
+来源: ${item.sources.join(" + ")}
+链接: ${item.url}
+${contentBlock}${commentsBlock}
+写作要求：
+1. ${hasRichBody ? "写 2-3 个自然段（共约 240-360 字），第 1 段说清核心事件/发布内容，第 2 段用**粗体**提炼关键能力、技术亮点或实际应用场景，第 3 段点明对开发者/行业应用者的意义（1-2 句即可）。" : "由于正文缺失，只写 1 段（2-3 句话，80-140 字）如实交代已知事实与潜在关注点，不要硬凑字数。"}
+2. ${hasComments ? "在最后另起一段以 `**社区热议**：` 开头，用 1-2 句话概括 HN 评论区的核心观点、争议或实测反馈。" : "不要输出“社区热议”段落。"}
+3. 严禁输出标题（#）、HTML 标签或编造原文中不存在的数据。`;
+
+  const text = await callAI(prompt, {
+    model: GEMINI_MODEL,
+    useThinking: true,
+    maxOutputTokens: 2048,
+  });
+
+  if (text) return text;
+  return item.feedSummary
+    ? `${item.feedSummary.slice(0, 220)}...`
+    : `**${item.title}**（详细摘要暂缺，请点击原文链接查看完整信息）。`;
+}
+
+async function summarizeQuickBite(item) {
+  const snippet = (item.feedSummary || "").replace(/\s+/g, " ").slice(0, 600);
+  const prompt = `请用简体中文为下面这条动态写一句高信息密度的快讯简介（不超过 55 个汉字，直接输出这句话）：
+
+标题: ${item.title}
+来源: ${item.sources.join(" + ")}
+${snippet ? `内容提示: ${snippet}` : ""}
+
+要求：说清核心更新/发布内容或应用价值，不要重复英文原句结构，不要标题、列表或 HTML。`;
+
+  const text = await callAI(prompt, {
+    model: GEMINI_BRIEF_MODEL,
+    useThinking: false,
+    maxOutputTokens: 256,
+  });
+  return text || item.title;
+}
+
+// ========== Stage 4: 基于全部精选摘要的"今日看点" ==========
+async function synthesizeDailyHighlights(sections) {
+  const blocks = [];
+  for (const [label, list] of [
+    ["国内大厂与国产 AI", sections.cn_bigtech],
+    ["AI 应用与 Agent", sections.ai_apps],
+    ["工程与安全", sections.engineering],
+  ]) {
+    if (list.length === 0) continue;
+    blocks.push(
+      `【${label}】\n` +
+        list.map((it) => `- ${it.title} (${it.sources.join("+")}): ${it.summary.slice(0, 180)}`).join("\n")
+    );
+  }
+  if (sections.quick_bites.length > 0) {
+    blocks.push(`【快讯】\n` + sections.quick_bites.map((it) => `- ${it.title}`).join("\n"));
+  }
+
+  const prompt = `请基于以下今天已经核实整理好的科技日报精选内容，用简体中文写一段 3-5 句的「今日看点」总览（180-280 字）：
+
+${blocks.join("\n\n")}
+
+要求：
+1. 必须先点出今日**国内大厂/国产 AI**和**AI 应用生态**的核心动向，再概括工程/开源/安全亮点；
+2. 提及的具体产品、版本、数字必须严格来自上面的已整理内容，绝不编造；
+3. 直接输出一段连贯文字，不要分点、不要标题、不要 HTML。`;
+
+  const text = await callAI(prompt, {
+    model: GEMINI_MODEL,
+    useThinking: true,
+    maxOutputTokens: 1024,
+  });
+  return (
+    text ||
+    "今日 AI 与科技日报汇集了国内大厂模型与开源进展、全球 AI 应用工具链更新以及一线工程实践动态。"
+  );
+}
+
+// ========== Stage 5: 渲染 Markdown ==========
+function formatItemMetaLine(item) {
+  const badges = item.sources.map((s) => `\`${s}\``).join(" + ");
+  const resonance = item.sources.length > 1 ? " · 🔥 **多源共振**" : "";
+  let host = "";
+  try {
+    host = new URL(item.url).hostname.replace(/^www\./, "");
+  } catch (_) {
+    host = "查看原文";
+  }
+  const links = [`[原文 (${host})](${item.url})`];
+  if (item.hnUrl && item.hnUrl !== item.url) {
+    links.push(`[HN 讨论 (${item.score}⭐/${item.comments}💬)](${item.hnUrl})`);
+  } else if (item.sourceUrls["Lobste.rs"] && item.sourceUrls["Lobste.rs"] !== item.url) {
+    links.push(`[Lobste.rs (${item.score}⭐/${item.comments}💬)](${item.sourceUrls["Lobste.rs"]})`);
+  }
+  return `**来源**: ${badges}${resonance} | **链接**: ${links.join(" · ")}`;
+}
+
+function renderSectionMarkdown(heading, items, startNum) {
+  if (!items || items.length === 0) return { md: "", nextNum: startNum };
+  let md = `## ${heading}\n\n`;
+  let num = startNum;
+  for (const item of items) {
+    md += `### ${num}. ${item.title}\n\n`;
+    md += `${formatItemMetaLine(item)}\n\n`;
+    md += `${item.summary}\n\n---\n\n`;
+    num += 1;
+  }
+  return { md, nextNum: num };
+}
+
+function yamlEscape(str = "") {
+  return String(str).replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ").trim();
+}
+
+function buildReportMarkdown({ timeInfo, highlights, sections, tags, sourceStats, candidateCount, costInfo }) {
+  const firstSentence = highlights.split(/[。！？]/)[0] || highlights.slice(0, 90);
+  const allTags = Array.from(new Set([...tags, "daily-digest"])).slice(0, 7);
+  const tagYaml = allTags.map((t) => `"${yamlEscape(t)}"`).join(", ");
+
+  let md = `---\n`;
+  md += `title: "AI 与科技日报: ${timeInfo.dateStr}"\n`;
+  md += `date: ${timeInfo.isoTime}\n`;
+  md += `draft: false\n`;
+  md += `description: "${yamlEscape(firstSentence)}"\n`;
+  md += `tags: [${tagYaml}]\n`;
+  md += `categories: ["AI与科技日报"]\n`;
+  md += `---\n\n`;
+
+  md += `**生成时间**: ${timeInfo.displayTime}  \n`;
+  md += `**信息源覆盖**: 国内科技与开源社区（量子位 / IT之家 / 开源中国 / 少数派 / 爱范儿） · 国际 AI 官方与工程社区（OpenAI / Google AI / Hugging Face / Vercel / GitHub / Cloudflare / HN / Lobste.rs） · 热门 AI 应用 GitHub Releases  \n`;
+  md += `**AI 编排**: ${AI_LABEL}\n\n`;
+
+  md += `## 📝 今日看点\n\n${highlights}\n\n`;
+
+  let nextNum = 1;
+  for (const [heading, list] of [
+    ["🇨🇳 国内大厂与国产 AI 动态", sections.cn_bigtech],
+    ["🚀 AI 应用、Agent 与开发工具", sections.ai_apps],
+    ["🛠️ 工程架构、开源与安全精选", sections.engineering],
+  ]) {
+    const rendered = renderSectionMarkdown(heading, list, nextNum);
+    md += rendered.md;
+    nextNum = rendered.nextNum;
+  }
+
+  if (sections.quick_bites.length > 0) {
+    md += `## ⚡ 快讯速览\n\n`;
+    for (const qb of sections.quick_bites) {
+      let host = "";
+      try {
+        host = new URL(qb.url).hostname.replace(/^www\./, "");
+      } catch (_) {
+        host = "原文";
+      }
+      const extraLink = qb.hnUrl && qb.hnUrl !== qb.url ? ` · [HN](${qb.hnUrl})` : "";
+      md += `- **${qb.title}**（\`${qb.sources.join(" + ")}\`）— ${qb.brief} · [${host}](${qb.url})${extraLink}\n`;
+    }
+    md += `\n---\n\n`;
+  }
+
+  const deepCount =
+    sections.cn_bigtech.length + sections.ai_apps.length + sections.engineering.length;
+  md += `## 📊 本期采集与成本统计\n\n`;
+  md += `| 指标 | 数值 |\n|------|------|\n`;
+  md += `| 多源有效候选（去重后） | ${candidateCount} 条 |\n`;
+  md += `| 精选精读 / 快讯 | ${deepCount} 篇精读 + ${sections.quick_bites.length} 条快讯 |\n`;
+  md += `| 采集通道概况 | ${sourceStats.join(" · ")} |\n`;
+  if (USE_GEMINI) {
+    md += `| Gemini Token 与成本 | ${costInfo.summaryText} |\n`;
+  }
+  md += `\n*本报告由 HuaQloud AI 与科技日报流水线自动采集、跨源去重并生成 (${AI_LABEL})*\n`;
+
+  return md;
+}
+
+// ========== 主流程 ==========
+async function main() {
+  const startTime = Date.now();
+  const timeInfo = getBeijingTimeInfo();
+  log("INFO", `========== 启动多源 AI 与科技日报 (${timeInfo.dateStr}) ==========`);
+
+  const seenMap = loadSeenStore(timeInfo.dateStr);
+  const { candidates, sourceStats } = await collectAllCandidates(seenMap);
+
+  if (candidates.length === 0) {
+    log("ERROR", "未采集到任何有效候选条目，任务终止");
+    process.exit(1);
+  }
+
+  if (FLAGS.collectOnly) {
+    console.log("\n--- 采集样本预览 (前 25 条) ---");
+    candidates.slice(0, 25).forEach((c, i) => {
+      console.log(`${String(i + 1).padStart(2, "0")}. [${c.region}][${c.sources.join("+")}] ${c.title} -> ${c.url}`);
+    });
+    return;
+  }
+
+  if (!USE_GEMINI && !DEEPSEEK_API_KEY) {
+    log("ERROR", "缺少 GEMINI_API_KEY 或 DEEPSEEK_API_KEY");
+    process.exit(1);
+  }
+
+  // Stage 2: 跨源去重与版块配额分配
+  log("INFO", `Stage 2: 调用 ${GEMINI_BRIEF_MODEL} 对 ${candidates.length} 条候选进行跨源去重与筛选...`);
+  const allocation = await screenAndAllocateSections(candidates);
+  const sections = {
+    cn_bigtech: allocation.cn_bigtech.map((s) => hydrateEntry(candidates, s)),
+    ai_apps: allocation.ai_apps.map((s) => hydrateEntry(candidates, s)),
+    engineering: allocation.engineering.map((s) => hydrateEntry(candidates, s)),
+    quick_bites: allocation.quick_bites.map((s) => hydrateEntry(candidates, s)),
+  };
+  const deepItems = [...sections.cn_bigtech, ...sections.ai_apps, ...sections.engineering];
+  log(
+    "SUCCESS",
+    `Stage 2 完成: 国内大厂 ${sections.cn_bigtech.length} 条 · AI应用 ${sections.ai_apps.length} 条 · 工程安全 ${sections.engineering.length} 条 · 快讯 ${sections.quick_bites.length} 条`
+  );
+
+  // Stage 3: 并发精读与快讯生成
+  log("INFO", `Stage 3A: 并发生成 ${deepItems.length} 篇精读摘要 (含正文与 HN 高赞评论富化)...`);
+  let deepOk = 0;
+  await runWithConcurrency(deepItems, 4, async (item, idx) => {
+    item.summary = await summarizeDeepItem(item);
+    if (!item.summary.includes("详细摘要暂缺")) deepOk += 1;
+    log("INFO", `  ✓ 精读 ${idx + 1}/${deepItems.length}: ${item.title.slice(0, 42)}`);
+  });
+
+  log("INFO", `Stage 3B: 并发生成 ${sections.quick_bites.length} 条快讯简介...`);
+  let briefOk = 0;
+  await runWithConcurrency(sections.quick_bites, 4, async (item, idx) => {
+    item.brief = await summarizeQuickBite(item);
+    if (item.brief !== item.title) briefOk += 1;
+    log("INFO", `  ✓ 快讯 ${idx + 1}/${sections.quick_bites.length}: ${item.title.slice(0, 42)}`);
+  });
+
+  const totalNeeded = deepItems.length + sections.quick_bites.length;
+  if (totalNeeded > 0 && (deepOk + briefOk) / totalNeeded < 0.5) {
+    log("ERROR", `AI 摘要成功率过低 (${deepOk}/${deepItems.length} + ${briefOk}/${sections.quick_bites.length})，放弃发布`);
+    process.exit(1);
+  }
+
+  // Stage 4: 基于已生成精读摘要合成今日看点
+  log("INFO", "Stage 4: 综合全部精选摘要生成「今日看点」...");
+  const highlights = await synthesizeDailyHighlights(sections);
+  const costInfo = estimateGeminiCostUsd(geminiUsage);
+  if (USE_GEMINI) {
+    log("INFO", `Gemini Token 与成本统计: ${costInfo.summaryText}`);
+    for (const d of costInfo.details) log("INFO", `  · ${d}`);
+  }
+
+  // Stage 5: 写入日报与去重记录
+  const report = buildReportMarkdown({
+    timeInfo,
+    highlights,
+    sections,
+    tags: allocation.daily_tags,
+    sourceStats,
+    candidateCount: candidates.length,
+    costInfo,
+  });
+
+  const postsDir = path.resolve(ROOT_DIR, process.env.POSTS_DIR || "content/posts");
+  const filename = `${timeInfo.dateStr}-ai-tech-digest.md`;
+  const destPath = path.join(postsDir, filename);
+
+  if (FLAGS.dryRun) {
+    log("INFO", `--dry-run 模式：跳过写盘与提交（预览前 600 字）:\n${report.slice(0, 600)}`);
+    return;
+  }
+
+  fs.mkdirSync(postsDir, { recursive: true });
+  fs.writeFileSync(destPath, report, "utf8");
+  log("SUCCESS", `日报已写入: ${destPath}`);
+
+  // 仅将本期实际入选发布的条目写入 seen-urls，避免未选中的条目被永久误杀
+  for (const item of [...deepItems, ...sections.quick_bites]) {
+    seenMap[item.dedupKey] = timeInfo.dateStr;
+  }
+  saveSeenStore(seenMap, timeInfo.dateStr);
+
+  if (process.env.GITHUB_ACTIONS === "true" && !FLAGS.noCommit) {
+    execSync('git config user.email "actions@github.com"', { cwd: ROOT_DIR });
+    execSync('git config user.name "GitHub Actions"', { cwd: ROOT_DIR });
+    execSync(`git add "${destPath}" "${SEEN_FILE}"`, { cwd: ROOT_DIR });
+    const status = execSync("git status --porcelain", { cwd: ROOT_DIR, encoding: "utf8" }).trim();
+    if (status) {
+      execSync(`git commit -m "digest: AI Tech Daily Digest ${timeInfo.dateStr}"`, { cwd: ROOT_DIR });
+      execSync("git push origin master", { cwd: ROOT_DIR });
+      log("SUCCESS", "已提交并推送到 GitHub，将触发 Cloudflare Pages 自动部署");
+    } else {
+      log("INFO", "日报内容无变化，跳过提交");
+    }
+  }
+
+  const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+  log("SUCCESS", `========== 任务完成 (用时 ${elapsed}s) ==========`);
+}
+
 main().catch((error) => {
-  log("ERROR", "未捕获的异常", { error: error.message, stack: error.stack });
+  log("ERROR", `任务执行失败: ${error.message}`, { stack: error.stack });
   process.exit(1);
 });

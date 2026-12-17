@@ -5,7 +5,7 @@
 # -------------------------------------------------------------------------------------
 # Site Configuration
 # -------------------------------------------------------------------------------------
-title = "My Hugo Blog"
+title = "HuaQloud AI 与科技日报"
 baseURL = "https://blog.huaqloud.com/"
 theme = "FixIt"
 languageCode = "zh-cn"
@@ -70,6 +70,7 @@ enableGitInfo = true
   
   # Site default theme ("light", "dark", "auto")
   defaultTheme = "auto"
+  description = "每日汇聚国内大厂动态、AI 应用实践与全球工程精选"
   
   # Public git repo url only then enableGitInfo is true
   gitRepo = "https://github.com/cloudzun/clean-vercel-blog"

@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '14 22 * * *'  # 北京时间每天 06:14 (UTC 22:14)
   workflow_dispatch:
+    inputs:
+      ignore_seen:
+        description: "忽略历史去重记录重新抓取"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -30,6 +36,12 @@ jobs:
           GEMINI_BRIEF_MODEL: ${{ vars.GEMINI_BRIEF_MODEL || 'gemini-3.5-flash-lite' }}
           GEMINI_THINKING_LEVEL: ${{ vars.GEMINI_THINKING_LEVEL || 'LOW' }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           POSTS_DIR: content/posts
           GITHUB_ACTIONS: true
-        run: node .github/scripts/generate-improved.js
+        run: |
+          if [ "${{ inputs.ignore_seen }}" = "true" ]; then
+            node .github/scripts/generate-improved.js --ignore-seen
+          else
+            node .github/scripts/generate-improved.js
+          fi
