@@ -315,6 +315,55 @@ function fetchArticleContent(url, depth = 0) {
 }
 
 // ========== AI API 调用（优先 Gemini，保留 DeepSeek 兼容回退）==========
+const geminiUsage = {};
+
+function recordGeminiUsage(modelName, usage) {
+  if (!usage) return;
+  if (!geminiUsage[modelName]) {
+    geminiUsage[modelName] = {
+      calls: 0,
+      promptTokens: 0,
+      outputTokens: 0,
+      thoughtsTokens: 0,
+    };
+  }
+  const u = geminiUsage[modelName];
+  u.calls += 1;
+  u.promptTokens += Number(usage.promptTokenCount ?? 0);
+  u.outputTokens += Number(usage.candidatesTokenCount ?? 0);
+  u.thoughtsTokens += Number(usage.thoughtsTokenCount ?? 0);
+}
+
+function estimateGeminiCostUsd(tracker = geminiUsage) {
+  let totalPrompt = 0;
+  let totalOutput = 0;
+  let totalThoughts = 0;
+  let totalUsd = 0;
+  const details = [];
+
+  for (const [modelName, u] of Object.entries(tracker)) {
+    const isLite = /flash-lite/i.test(modelName);
+    const inRate = isLite ? 0.3 : 0.75; // $/1M tokens (2026-12 标准/优惠价)
+    const outRate = isLite ? 2.5 : 3.75; // $/1M tokens (含 thoughts)
+    const billableOut = u.outputTokens + u.thoughtsTokens;
+    const cost = (u.promptTokens / 1e6) * inRate + (billableOut / 1e6) * outRate;
+    totalPrompt += u.promptTokens;
+    totalOutput += u.outputTokens;
+    totalThoughts += u.thoughtsTokens;
+    totalUsd += cost;
+    details.push(
+      `${modelName}: ${u.calls}次, 输入 ${u.promptTokens}, 输出 ${u.outputTokens}${u.thoughtsTokens ? `+思考 ${u.thoughtsTokens}` : ""} ($${cost.toFixed(4)})`
+    );
+  }
+
+  const totalTokens = totalPrompt + totalOutput + totalThoughts;
+  const summaryText =
+    totalTokens > 0
+      ? `总计 ${totalTokens.toLocaleString("en-US")} tokens (输入 ${totalPrompt} / 输出 ${totalOutput} / 思考 ${totalThoughts}) · 预估 $${totalUsd.toFixed(4)}`
+      : "暂无统计";
+  return { totalPrompt, totalOutput, totalThoughts, totalTokens, totalUsd, details, summaryText };
+}
+
 async function callGeminiAPI(prompt, model, useThinking) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const shouldThink =
@@ -357,6 +406,10 @@ async function callGeminiAPI(prompt, model, useThinking) {
       log("ERROR", `Gemini API 错误: ${res.status}: ${errorMsg}`);
     }
     throw { code: res.status, message: errorMsg };
+  }
+
+  if (parsed.usageMetadata) {
+    recordGeminiUsage(model, parsed.usageMetadata);
   }
 
   return (
@@ -674,6 +727,13 @@ ${briefSection}
     log("INFO", `总讨论数: ${totalComments} 条`);
     log("INFO", `详细摘要成功率: ${successCount}/${topStories.length}`);
     log("INFO", `简短介绍成功率: ${briefSuccessCount}/${moreStories.length}`);
+    if (USE_GEMINI) {
+      const costInfo = estimateGeminiCostUsd(geminiUsage);
+      log("INFO", `Gemini Token 与成本统计: ${costInfo.summaryText}`);
+      for (const d of costInfo.details) {
+        log("INFO", `  · ${d}`);
+      }
+    }
 
     // 发布前检查：AI 摘要成功率过低时放弃发布，让 CI 显示失败，避免发布大量兜底文本
     const totalNeeded = topStories.length + moreStories.length;
