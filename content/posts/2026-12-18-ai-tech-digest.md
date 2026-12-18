@@ -1,159 +1,158 @@
 ---
 title: "AI 与科技日报: 2026-12-18"
-date: 2026-12-18T08:35:37+08:00
+date: 2026-12-18T09:29:23+08:00
 draft: false
-description: "全球AI工程生态加速向全双工交互与后台多智能体协同演进，Google DeepMind推出Gemini Live 1与Gemini Live Duplex 1实时视听对话模型，Mistral联合NVIDIA发布Mistral 5 Nano与Flash开放权重模型，Vercel亦推出引入可移植钩子机制的Agent Plugins 1.1"
-tags: ["Gemini Live", "DeepSeek", "Mistral 5", "AI Agents", "vLLM", "Post-Quantum", "daily-digest"]
+description: "今日全球 AI 前沿聚焦安全防御与细分场景落地，Google DeepMind 推出专攻自动化网络攻击防御的 Gemini Titanium 模型，Google AI 发布基于 Gemma 4 架构的开源多模态生物医药嵌入模型 EmbeddingGemma，Vercel 则接入原生支持 1M 上下文的 Mistral 5 Flash 与 Nano 混合专家模型"
+tags: ["Agent Engineering", "EmbeddingGemma", "Mistral 5", "物理AI与具身智能", "Datasette", "vLLM", "daily-digest"]
 categories: ["AI与科技日报"]
 ---
 
-**生成时间**: 2026-12-18 08:35:37 (UTC+8)  
+**生成时间**: 2026-12-18 09:29:23 (UTC+8)  
 **信息源覆盖**: 全球一手与前瞻信源（OpenAI / DeepMind / Google AI / Hugging Face / Vercel / GitHub / Cloudflare / Simon Willison / Latent Space / Interconnects / HN / Lobste.rs） · 国内实用与原生生态（量子位 / IT之家 / 开源中国 / 少数派 / 阮一峰周刊） · 核心 AI 工具 GitHub Releases  
 **AI 编排**: Gemini (gemini-3.8-flash / gemini-3.5-flash-lite)
 
 ## 📝 今日看点
 
-全球AI工程生态加速向全双工交互与后台多智能体协同演进，Google DeepMind推出Gemini Live 1与Gemini Live Duplex 1实时视听对话模型，Mistral联合NVIDIA发布Mistral 5 Nano与Flash开放权重模型，Vercel亦推出引入可移植钩子机制的Agent Plugins 1.1。国内原生生态迎来实时语音与算力协同的双重突破，DeepSeek正式上线支持智能搜索的语音助手，模思智能推出MOSS-Live 1.1攻克传统对讲机式轮流发话痛点，无问芯穹开源EvoInf社区并在首日完成昇腾、沐曦、海光、摩尔线程四大芯片平台的适配。在工程落地层面，工作流自动化平台n8n迎来v2主版本，FastGPT发布v4.18.3平滑升级旧版草稿数据，OpenCode v2.6.3则通过重构桌面主页进一步优化了多项目开发流。
+今日全球 AI 前沿聚焦安全防御与细分场景落地，Google DeepMind 推出专攻自动化网络攻击防御的 Gemini Titanium 模型，Google AI 发布基于 Gemma 4 架构的开源多模态生物医药嵌入模型 EmbeddingGemma，Vercel 则接入原生支持 1M 上下文的 Mistral 5 Flash 与 Nano 混合专家模型。国内生态在具身智能与物理 AI 领域加速突破，擎羽科技发布推理成本低至 0.010 美元以下的 36B 具身模型 Fi-1-Preview 并开放 API，威云创达展示了依托 WAAG 异构集群的物理 AI 空间感知方案，同时 The Omega Institute 开源了基于 ChronoAI 的自主科研系统 Lean4Human。在工程工具层面，Ai2 将支持视觉定位的 Molmo 3 成功适配至高并发推理框架 vLLM，开源数据分析工具 Datasette 也迎来了支持多人实时在线协作的内置文档插件 Datasette Paper。
 
 ## 🔭 全球前沿与范式风向
 
-### 1. Pushing the frontier of natural conversations with Gemini Live 1 and Gemini Live Duplex 1
+### 1. Advancing frontier cyber defense with Gemini Titanium
 
-**来源**: `DeepMind` · **评分**: 前瞻 5/5 · 实用 4/5 | **链接**: [原文 (deepmind.google)](https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1/)
+**来源**: `DeepMind` · **评分**: 前瞻 5/5 · 实用 4/5 | **链接**: [原文 (deepmind.google)](https://deepmind.google/blog/advancing-frontier-cyber-defense-with-gemini-titanium/)
 
-Google DeepMind 正式发布两款实时音视频对话新模型 Gemini Live 1 与 Gemini Live Duplex 1，二者基于低延迟视听对话底座构建，采用全新命名体系，并已上线 Google AI Studio 及 Live Interactions API，其中 Gemini Live 1 也已同步集成至移动端 Gemini 应用中。
+Google DeepMind 正式推出专用于网络防御的前沿安全模型 Gemini Titanium，旨在应对攻击者利用 AI Agent 实施自动化网络攻击的严峻威胁。该模型目前面向通过严格安全审查的受信任合作伙伴开放，并接入了具备高规格治理与安全控制的 Fairwind Beacon 计划。
 
-**全双工协同交互**是本次最大亮点，Gemini Live Duplex 1 实现了“边看、边听、边说”的同步处理能力，彻底摆脱传统轮流发言模式，支持用户随时自然打断、实时分享摄像头画面与协同头脑风暴，并在 Artificial Analysis Speech-to-Speech 榜单登顶；作为面向全球规模化部署的生产级引擎，Gemini Live 1 则覆盖了 70 余种语言和 2000 多种音色，重点增强了**多语言复杂任务执行**以及在调用多步骤工具时的**连贯旁白表达能力**。
+在实际业务与安全验证中，Titanium 展现出卓越的攻防技术指标。在** Chromium 复杂代码库挖掘**中，配合自动化修补智能体 CodeMender 发现了 140 个未知漏洞，挖掘数量达同类竞品的 5 倍，且在超过 97% 的测试案例中生成了质量更高的补丁；在**真实渗透测试场景**下，云安全厂商 Wiz 将其接入 Red Agent，模型在单次运行中仅耗时 15 分钟便串联出一条未公开的绕过链并实现未授权访问；在**模拟企业红蓝对抗**中，Mandiant 测得其能在无先验访问权限下，于两小时内打通跨 9 台主机测试网的所有已知提权路径，同时程序字节级逆向重构率达到 99.05%；在**安全运营中心（SecOps）**实测中，其真实客户告警分析准确率达 85.2%，根因分析准确率达 79.9%，推理速度相比此前同类最佳模型提升超 2.3 倍。
 
-两款模型均支持隐式上下文缓存技术并提供 95% 的缓存输入折扣，显著降低了长周期多轮语音 Agent 的工程部署成本，为开发者构建低延迟、高自然的下一代多模态实时交互应用提供了强力支撑。
-
----
-
-### 2. Mistral 5 Nano and Flash
-
-**来源**: `Hacker News` · **评分**: 前瞻 5/5 · 实用 4/5 | **链接**: [原文 (mistral.ai)](https://mistral.ai/news/mistral-5/) · [HN 讨论 (886⭐/241💬)](https://news.ycombinator.com/item?id=50940325)
-
-Mistral AI 联合 NVIDIA 及 Nemotron 联盟正式发布代号为“NemoChonks”的 Mistral 5 系列预览版模型，包含 Mistral 5 Nano 与 Mistral 5 Flash 两款主打极致参数效率的开放权重模型。两款模型均基于 NVIDIA DSX AI 工厂平台预训练，通过 Mistral 后训练完成，已上线 Hugging Face、OpenRouter 及 Mistral 平台，采用限制大型商业变现与商用托管的改版开源权重协议（MEOW 5）。
-
-两款模型重点重构了开源智能的帕累托效率曲线：**Mistral 5 Nano** 拥有 95B 总参数及仅 7B 激活参数，可在单块 Hopper GPU 上本地运行，API 定价低至每百万输入 0.105 美元、输出 0.30 美元，主打高拒绝率安全防线与**网络安全防御 Agent**自动化修补；**Mistral 5 Flash** 则以 422B 总参数（24B 激活）在 AA 智力指数上取得 40.4 分，直接对标 DeepSeek、GLM 与 Qwen 等前沿开源大模型，以极低激活开销适配 90% 的企业**知识库与数据分析**场景。
-
-这一系列显著拉低了前沿级别大模型的私有化部署和持续微调门槛，为注重数据主权与成本控制的企业提供了兼顾速度与合规的本地化替代方案。
-
-**社区热议**：开发者高度赞赏 Nano 极低的推理成本与网络安全评测表现，认为其完全可胜任代码提交时的全天候安全审计；实测显示 Flash 在数据分析基准测试中超越 Haiku 5.5 和 DeepSeek V4.1 Flash，但也有评论指出其在输出 Token 效率上与顶级闭源先锋相比仍存在一定优化差距。
+这一发布标志着专用安全大模型正从被动辅助分析演变为具备深度推理、自动化逆向与漏洞闭环的端到端防御智能体，为高复杂度代码审计、实时渗透测试以及大规模企业 SecOps 流程自动化提供了关键的工程实践范式。
 
 ---
 
-### 3. Agent Plugins 1.1 brings portable hooks to agents
+### 2. Introducing EmbeddingGemma for Biomedicine
 
-**来源**: `Vercel` · **评分**: 前瞻 4/5 · 实用 5/5 | **链接**: [原文 (vercel.com)](https://vercel.com/changelog/agent-plugins-1-1-brings-portable-hooks-to-agents)
+**来源**: `Google AI` · **评分**: 前瞻 5/5 · 实用 4/5 | **链接**: [原文 (blog.google)](https://blog.google/innovation-and-ai/technology/health/embeddinggemma-biomed/)
 
-Vercel 发布 Agent Plugins 1.1，正式为智能体生态引入可移植钩子（Portable Hooks）机制。新版本首发支持 ChatGPT 与 Codex、GitHub Copilot、Google Antigravity、Grok Build 以及 Kiro 等多款主流客户端，插件作者可在同一共享规范包中，将钩子与技能（Skills）、MCP 服务端配置打包分发，实现跨客户端的自动化流程编排与上下文供给。
+Google 宣布推出面向医疗 AI 开发者和研究人员的开源轻量级多模态嵌入模型 EmbeddingGemma for Biomedicine。该模型基于 Gemma 4 架构打造，将医学图像、临床文本和单细胞基因表达谱映射至统一的 768 维嵌入空间，旨在严格保护患者隐私的前提下，支持在本地工作站、医院内网或完全离线环境中运行私有化的多模态搜索、分类、聚类以及智能体检索增强生成（Agentic RAG）任务。
 
-核心技术亮点在于**统一的可移植工具规范（Portable Tool Profiles）**与**确定性执行时机**。以往各开发工具对文件编辑等基础操作的参数表达各异，1.1 版本通过类似 file.modify 的通用配置文件抽象了差异；开发者只需在根目录维护 hooks.json 注册处理器，即可在智能体调用工具后触发特定逻辑。在**团队代码工程化协同场景**下，插件可在智能体每次修改文件后自动运行项目 Linter 进行检查，将报错即时注入上下文并打断后续错误操作，实现规范与质量检查的自动化闭环。
+技术亮点方面，该模型具备**高度模块化设计**，包含 2.7 亿参数纯文本编码器和 4.4 亿参数图文编码器，统一权重版本为 7.4 亿参数，通过 LiteRT-LM 压缩后体积可控制在 200 MB 以下，兼顾端侧与服务器部署；提供 **8192 token 的长上下文窗口**，可单次完整处理多视图钼靶影像、完整放射报告或 FHIR 病历；引入**俄罗斯套娃表征学习（MRL）**，支持将向量维度截断至 512 或 256 维以降低存储与检索开销；在基准测试中，该模型在 33 项主要生物医药基准中的 32 项领先基线，性能超越尺寸接近其两倍的 MedSigLIP，且在单细胞线性探测任务中全面领先 scFoundation 等专用模型。
 
-这一更新消除了因客户端碎片化带来的重复适配成本，让开发团队能够以标准化形式跨平台分发企业级规范与防护策略，推动 AI Agent 从单纯的生成工具向标准化、工程受控的工作流组件演进。
+这一模型的开源为医疗机构和 AI 开发者提供了开箱即用的高性价比基础设施，不仅破解了通用嵌入模型难以理解临床术语和医学图像的难题，更让敏感医疗数据无需流出防火墙即可实现精准跨模态对齐，极大降低了本地化私有医学知识库与多模态 RAG 应用的落地门槛。
 
 ---
 
-### 4. Top 5 AI Software Development Trends of 2026
+### 3. Mistral 5 Flash and Nano now available on AI Gateway
 
-**来源**: `Latent Space` · **评分**: 前瞻 5/5 · 实用 4/5 | **链接**: [原文 (latent.space)](https://latent.space/p/top-5-ai-dev-trends-2026/)
+**来源**: `Vercel` · **评分**: 前瞻 4/5 · 实用 5/5 | **链接**: [原文 (vercel.com)](https://vercel.com/changelog/mistral-5-flash-and-nano-now-available-on-ai-gateway)
 
-科技分析机构 Latent Space 发布 2026 年 AI 软件开发五大趋势洞察，指出软件工程范式已从早期的提示词工程与辅助编程，彻底演进至后台多智能体协同阶段。随着 Claude Code 与 Codex 等工具接管大量底层编码繁琐工作，AI 工程师的核心职责已实质性转向架构规划、代码审查与评估。
+Vercel 宣布其 AI Gateway 已以预览版形式接入 Mistral 旗下的两款混合专家推理模型 Mistral 5 Flash 与 Mistral 5 Nano。两款模型均原生支持 1M Token 的超长上下文窗口；其中，Flash 拥有 422B 总参数与 24B 激活参数，Nano 则具备 95B 总参数与 7B 激活参数。开发者现可通过最新版 Vercel CLI 配置，在 Cursor、Claude Code 等编程智能体中直接调用。
 
-在关键演进路线上，**编码智能体全面进驻后台并催生“微光工厂”模式**。依托 OpenAI 云端 Codex 与 Anthropic 网页端 Claude Code 等技术，开发者摆脱了本地硬件运行限制，能够将完整工作负载分发给隔离环境下的云端智能体。行业并未直接实现完全无人的“暗黑工厂”，而是普及了选择性保留人工干预的“微光工厂”；这种多智能体并发调度能力不仅激发了工程师从零重建特定 SaaS 的野心，也因过度消耗 Token 促使企业在下半年收紧成本管控。
+**技术亮点与应用能力**方面，两款模型默认始终开启推理机制，支持低、高或最高三档推理力度调节。模型原生支持图像与 PDF 多模态输入，并完整覆盖工具调用、结构化输出及 Prompt 缓存等工程化特性。接入的 AI Gateway 提供统一 API、用量与成本追踪、自动重试与故障转移等高可用优化能力，同时支持零数据保留（ZDR）与 API Key 预算控制，且在官方价格基础上不加价、不收取推理平台费。
 
-这一变革意味着软件工程从“人机结对”走向“一人调度多机”的生产线时代，要求开发者从代码编写者转型为智能体集群的系统督导与架构管理者。
+该接入显著降低了开发者在代码补全、长文档智能体场景中部署前沿 MoE 推理模型的工程门槛，以零加价与高可用架构为生产级落地提供了高性价比的路由选项。
+
+---
+
+### 4. The State of Agent Engineering — Harrison Chase & Julia Schottenstein, LangChain
+
+**来源**: `Latent Space` · **评分**: 前瞻 5/5 · 实用 5/5 | **链接**: [原文 (latent.space)](https://latent.space/p/langchain-agents/)
+
+在最新一期 Latent Space 访谈中，LangChain 创始人 Harrison Chase 与 Julia Schottenstein 围绕智能体工程现状展开深度探讨，并结合内部实战经验展示了 Raven-1 演示与由 Open SWE 演进为通用智能体的 Robin 项目。对谈深入分析了智能体从执行单一任务走向目标驱动过程中面临的治理、权限和行为评估挑战。
+
+访谈提炼的核心工程逻辑聚焦于“在场与离线”的架构分歧：**当人类在键盘前实时交互时，通用智能体能依托上下文即时纠偏并跨场景调用工具；但在无人看守的离线自动化场景下，更需要权限隔离的垂直专用智能体**。此外，讨论重点涵盖了**智能体开销限额设定、长期记忆与固化技能的边界划分**，以及利用 **LangSmith Engine 识别未响应请求**等运维治理实践，化解智能体因过度主动或评估错位带来的实际协作问题。
+
+这为当下构建企业级 AI 应用提供了关键工程启发：智能体落地不仅依赖模型能力，更取决于边界控制、权限隔离与持续反馈系统的精细化架构设计。
 
 ---
 
 ## 🇨🇳 国内大厂与本土生态
 
-### 5. 可以给“大肥鱼”打电话了，DeepSeek 语音聊天功能上线
+### 5. 推理成本不到7分钱！36B国产具身模型刷新榜单，现免费开放API
 
-**来源**: `IT之家` · **评分**: 前瞻 3/5 · 实用 5/5 | **链接**: [原文 (ithome.com)](https://www.ithome.com/1/043/783.htm)
+**来源**: `量子位` · **评分**: 前瞻 4/5 · 实用 5/5 | **链接**: [原文 (qbitai.com)](https://www.qbitai.com/2026/12/517829.html)
 
-DeepSeek 正式上线“语音助手”功能，用户可通过语音通话形式与模型实时交互。该功能覆盖日常陪聊、疑问解答、信息检索、辅助写作以及深度分析等多样化任务，标志着该产品在移动端的交互模式从单一文本交互进一步扩展至多模态实时语音场景。
+擎羽科技正式发布面向机器人操作的具身视觉语言模型Fi-1-Preview，并开放API申请与在线仿真体验。该模型拥有36B参数，在单张NVIDIA H20 GPU上执行单项闭环操作任务平均耗时52秒，任务推理成本约为0.029美元，经多会话批处理后可降至0.010美元以下。在LIBERO-Pro 2.0抗扰动基准评测中，Fi-1-Preview以86.5%的综合得分位列公开榜单首位。
 
-功能实现上，该语音助手支持在交互中开启**智能搜索**以获取实时信息，并内置**贝壳（百变活泼）、白浪（明朗坚定）、海星（俏皮甜美）和暗潮（低沉浑厚）**四种个性化音色供用户切换。在系统级工程适配方面，其实时通信深度整合了主流移动操作系统的前台交互生态，全面接入**苹果 iOS 的灵动岛与实时活动**，并适配了**安卓阵营的荣耀灵动胶囊和小米超级岛**，支持在锁屏或后台悬浮界面快速完成挂断与麦克风静音控制。
+技术路线上，Fi-1展现了强大的**跨本体与跨任务零样本泛化能力**，同一组权重无需微调即可适配未见过的机械臂与夹爪组合及全新任务。该模型**剥离了关节角和基座末端位姿等本体状态捷径**，将操作统一表达为指尖在三维空间中的运动，显著降低硬件构型依赖。工程架构采用**快慢协同的解耦机制**，由36B多模态主干负责离散路点规划与接触判断，底层快速回路负责高频跟踪；针对精细作业，系统还支持在冻结主干下外挂仅耗时0.383毫秒的轻量连续轨迹模块，兼顾了规划鲁棒性与平滑控制精度。
 
-这种对软硬件交互层深度的工程整合，大幅降低了多模态 AI 助手的用户交互摩擦力，也为国内大模型应用在智能终端的常驻交互设计与实时服务落地提供了典型实践参考。
-
----
-
-### 6. 全双工实时交互系统 MOSS-Live 1.1 上线
-
-**来源**: `开源中国` · **评分**: 前瞻 4/5 · 实用 4/5 | **链接**: [原文 (oschina.net)](https://www.oschina.net/news/504373)
-
-12 月 17 日，模思智能正式将全双工实时交互系统 MOSS-Live 升级至 1.1 版本，该迭代距离其 1.0 版本发布刚好满一个月。该系统聚焦改变传统语音 AI 类似“对讲机”般的轮流发话规则，推动语音交互形态由传统的半双工机制向全双工实时模式演进。
-
-在产品能力与交互体验上，MOSS-Live 1.1 核心攻克了传统语音模型需“你说完我再说”的等待痛点，致力于实现**真全双工实时交互**。系统支持**随时打断与即时响应**，使用户与模型在同一时间通道内自然对话，大幅贴近人类面对面沟通的动态节奏，为智能客服、车载助手及虚拟陪伴等高沉浸场景提供了更自然的对话底座。
-
-该版本的快速迭代展现了实时语音交互技术的演进速度，也为开发者探索低延迟、高响应的人机对话工程落地提供了更贴近真实体验的交互方案。
+这种“上层通用智能与底层硬件驱动”的分工模式，为具身智能应用者大幅削减了软硬件适配与真机遥操采数门槛，极低的任务推理开销更显著增强了多机型异构协作在工业级场景下批量落地的可行性。
 
 ---
 
-### 7. DeepSeek开源昇腾推理代码之后，轮到用国产大模型反过来优化国产芯片
+### 6. 还在让AI当打字机？文明奇点照进现实，你的AI也可以自主研究量子物理
 
-**来源**: `量子位` · **评分**: 前瞻 5/5 · 实用 4/5 | **链接**: [原文 (qbitai.com)](https://www.qbitai.com/2026/12/517805.html)
+**来源**: `量子位` · **评分**: 前瞻 5/5 · 实用 4/5 | **链接**: [原文 (qbitai.com)](https://www.qbitai.com/2026/12/517821.html)
 
-无问芯穹正式发布以领域知识驱动Agent持续进化的开源社区EvoInf，首批开源EvoKernel、EvoInfer与EvoEngine三大项目，涵盖底层算子、端到端推理及专属引擎构建。该项目依托国产大模型开展软硬协同自主优化，并在开源首日完成了昇腾、沐曦、海光、摩尔线程四大国产芯片平台的Day 0适配。
+独立科研实验室 The Omega Institute 正式开源了基于通用大模型与 ChronoAI 基础设施构建的 24 小时 AI 自主科研系统 Lean4Human。该系统打破了学术界传统审稿与人力验证局限，在上线测试的三个多月中，已成功解决 2700 多个开放学术问题，覆盖正面证明与反例证伪，并将成果从纯数学延伸至量子物理领域。
 
-在技术实践中，**国产模型DeepSeek V4-Flash配合Harness策略调优后**，在达到国际先进水平的同时将优化成本降至对照模型的50%以下；**EvoKernel在NVIDIA SOL-ExecBench 235道任务中斩获88项单题第一**；**EvoInfer在海光平台上将GLM-5.3-Flash实现最高3.33倍端到端加速**；**EvoEngine则在Jetson AGX Orin上将Pi0.5模型推理延迟缩减至190.3ms（提升1.75倍）**；整体方案在单并发场景下带来了2.2至4.2倍的性能跃升。
+该平台的核心能力在于**将通用大模型与严格的形式化逻辑校验系统结合**。通过将复杂科研难题拆解为细粒度任务并让智能体并行推导，机器系统对逻辑严密把关且“不讲情面”，有效杜绝了模型幻觉与偷换概念。在应用场景上，系统已攻破了困扰学界 26 年的 Higuchi–Sudbery 猜想，了结了多篇 PRL 论文中留下的开放问题，甚至通过构造精确有理矩阵，以“2.00034…”的数值反例直接推翻了此前有关四量子比特门纠缠上限的学术猜想，为量子通信与量子计算提供了全域成立的精确标尺。
 
-这一范式推动国产大模型从算力需求方转变为底层软件生态建设者，有效缓解了芯片生态过度依赖资深工程师的瓶颈，助力开发者以极低成本深挖存量硬件潜能并加速多架构规模化部署。
+Lean4Human 将 GitHub 转化为以逻辑验证为唯一标准的去中心化科研社区，为开发者与研究者展示了 AI 智能体在垂直硬科技领域的“整车级”工程落地路径，推动科研范式从依赖单点算力转向机器自动化接力与真理公证。
+
+---
+
+### 7. 迈向物理 AI 时代：威云创达探索空间智能与算力协同新路径
+
+**来源**: `量子位` · **评分**: 前瞻 4/5 · 实用 4/5 | **链接**: [原文 (qbitai.com)](https://www.qbitai.com/2026/12/517786.html)
+
+在2026亚太科研与工程智能大会上，威云创达展示了以空间智能与异构算力底座支撑物理AI落地的最新路径，推出威云™空间感知智能体及系列本地算力硬件，推动AI从单一数字内容生成走向真实物理场景的感知、理解与协同。
+
+该智能体依托**自研WAAG™异构AI ASIC集群互联技术**，打通“感知—互连—计算—执行”全链路，以多模态信息为输入，结合本地算力实现现场级环境理解与决策分发。在硬件层面上，威云创达构建了涵盖**威云™1000Pro系列、1000Ultra AI训推一体机、威云™Station物理AI智能体工作站及加速卡**的算力矩阵，并配合搭载思特威传感器的空间感知摄像头采集视觉数据。技术方案支持**工业机器人协同作业**、**移动机器人盲区通行辅助**以及**文旅展馆精准导览**等复杂场景。
+
+这一体系为产业开发者与工程落地团队提供了边缘端低延迟的算力基础设施与软硬一体工具链，打破了单台设备的视野与算力孤岛，加速具身智能与多设备协同在复杂工业与城市场景中的规模化部署。
 
 ---
 
 ## 🧰 实用工具、工作流与版本发布
 
-### 8. OpenCode 发布 v2.6.3
+### 8. Adding segmentation and text-free pointing to vLLM for Molmo 3
 
-**来源**: `GitHub Release` · **评分**: 前瞻 3/5 · 实用 5/5 | **链接**: [原文 (github.com)](https://github.com/anomalyco/opencode/releases/tag/v2.6.3)
+**来源**: `Hugging Face` · **评分**: 前瞻 4/5 · 实用 5/5 | **链接**: [原文 (huggingface.co)](https://huggingface.co/blog/allenai/molmo3-vllm)
 
-OpenCode 正式发布 v2.6.3 版本，重点修复了桌面端与 Web 端的交互体验、跨平台兼容性及核心代理运行时的多项缺陷。本次更新重新回归了桌面端的“主页（Home）”视图，用户可通过 Alt+Home 或 Cmd+B 快速按日期和服务器分组查看所有项目的会话，同时将设置项整合至主页中，进一步梳理了工作流的入口逻辑。
+艾伦人工智能研究所（Ai2）技术团队宣布已将最新的多模态大模型 Molmo 3 成功适配至高并发推理框架 vLLM。Molmo 3 在前代架构上强化了 3D 和视觉定位（Grounding）能力，针对以往多模态模型以文本字符输出坐标效率低下的弊端，团队重构了架构设计，并在不原生支持此类非标准推理流程的 vLLM 中通过插件化与定制化管线实现了高效适配。
 
-在核心技术与系统适配方面，该版本**重新启用了桌面端实验性的 MCP Apps 支持**，并优化了 MCP 通信机制，避免将延迟响应误判为连接断开；针对 Web 端，**新增同源凭证发送以支持反向代理认证**，并修复了 Wasm 启动预热防护与 Firefox 子代理崩溃问题；在跨平台工程细节上，**完善了 Linux Wayland 窗口状态记忆与 macOS 自定义主题 JSON 加载及长按变音符号选择**；同时，核心修复明确阻止了 claude-agent 写入系统级草稿目录，转为严格遵循 OpenCode 本地临时目录规范，并确保持久化终端优先调用配置指定的 Shell。
+该模型的核心突破在于**注意力驱动的免文本指向（Pointing）与图像分割能力**。Molmo 3 构建了覆盖 28x28、14x14 及 3.5x3.5 像素的三级细粒度图像 Key，通过在词表引入专属定位 Token 触发指向头，以点积注意力自粗至细逐步确定精确的图像位置索引。同时，模型结合**锚点机制与掩码头输出高质量分割 Mask**，彻底规避了字符生成坐标的冗余计算，为具身智能交互、界面精确操作和复杂场景解析等任务提供了高精度的视觉定位基础。
 
-此次更新增强了多服务器与复杂项目并存时的会话检索效率，并加固了反向代理、MCP 扩展与底层会话隔离的可靠性，有助于开发者在各类桌面与私有化部署环境下获得更稳定、合规的本地 AI 编码体验。
-
----
-
-### 9. FastGPT 发布 v4.18.3
-
-**来源**: `GitHub Release` · **评分**: 前瞻 3/5 · 实用 5/5 | **链接**: [原文 (github.com)](https://github.com/labring/FastGPT/releases/tag/v4.18.3)
-
-开源知识库问答系统 FastGPT 正式发布 v4.18.3 版本。本次更新属于运维维护与数据兼容性修复，主要解决用户从旧版本升级至 v4.17.1+ 或 v4.18.x 后，部分历史应用未发布草稿在编排界面不可见的问题。更新无需新增环境变量，核心改动在于集成了一个非阻塞的按需手动数据回填脚本，保障跨大版本升级时工作流数据的平滑衔接。
-
-**该版本精准处理了早期自动保存机制遗留的数据分歧**。由于 v4.14.0 及更早版本仅在应用主表更新编排且未同步至版本历史表，导致新版编辑器因读取策略调整而回退展示初始版本。为此，官方引入了**历史草稿补录升级任务（20261216_backfill_legacy_app_drafts）**，通过后台分批扫描、事务写入与确定性 ID 机制，在确保线上对外服务指针与正式发布版本不受影响的前提下，为未编辑过的存量应用安全补建草稿，并**支持断点续传、失败重试及状态复用**。
-
-对于采用自建部署且经历多轮迭代的企业团队而言，该修复有效避免了历史沉淀工作流因版本升级出现编排丢失的风险，显著提升了底层数据迁移的稳健性与运维可靠性。
+这项工程实践为开发者将带有非标准预测头的前沿多模态架构接入主流高吞吐推理引擎提供了宝贵的落地方案，有助于降低高精度定位模型的部署门槛，加速自动化图像标注和端侧精准视觉应用的高并发上线。
 
 ---
 
-### 10. n8n 发布 v2
+### 9. Datasette Paper, collaborative markdown documents inside of Datasette (Datasette Advent Day 17)
 
-**来源**: `GitHub Release` · **评分**: 前瞻 3/5 · 实用 5/5 | **链接**: [原文 (github.com)](https://github.com/n8n-io/n8n/releases/tag/v2)
+**来源**: `Simon Willison` · **评分**: 前瞻 4/5 · 实用 5/5 | **链接**: [原文 (simonwillison.net)](https://simonwillison.net/2026/Dec/17/datasette-paper/)
 
-开源工作流自动化平台 n8n 正式推出 v2 主版本标签，其对应的具体版本号为 2.50.15。该版本重点围绕核心执行引擎稳定性、凭证权限审计以及可观测性依赖进行了一系列关键缺陷修复与底层升级。
+开源数据探索工具 Datasette 的常驻协作者 Alex Garcia 正式展示了全新插件 Datasette Paper。该插件为 Datasette 引入了内置的协同文档编辑能力，允许团队直接在数据平台内部以 Markdown 格式撰写文档，无需借助外部第三方笔记工具即可完成数据分析记录。
 
-在核心能力与工程细节方面，本次更新着重优化了复杂工作流的运行机制：**子工作流调度管理**得到改进，在 Worker 节点停机清空任务时，系统将取消正在执行的进程内子工作流，同时维持排队任务正常运转；**非等待子工作流的文件读取**问题得到解决，确保触发器文件在异步调用时仍保持可读；**凭证权限追溯机制**获得增强，允许拥有凭证共享权限的用户查看使用了已删除凭证的历史执行记录；底层还将 **@opentelemetry/resources 依赖升级至 2.12.1**，提升了全链路监控的数据收集兼容性。
+在产品能力与技术实现上，该插件支持**多人实时在线协作编辑**，并具备深度集成 Datasette 生态的交互能力。用户不仅能直接在文档中嵌入自定义 Datasette 控件，还能通过**粘贴过滤表格的 URL 快速嵌入数据视图**，或利用快捷的**斜杠命令（Slash Commands）直接插入自定义 SQL 查询**。此外，结合自定义嵌入插件，它还能实现丰富的数据可视化，例如演示中展示了利用 **Leaflet 地图组件动态渲染地震数据表中特定行**的应用场景。
 
-这一版本的更新进一步加固了自托管环境下的高并发调度与系统关机容错表现，为国内依赖 n8n 构建复杂业务自动化与 AI 流程协同的开发者提供了更严谨的执行审计与运维保障。
+这项创新大幅缩短了数据查询与成果归档之间的链路，为开发者和数据团队提供了兼具交互式分析与知识沉淀的轻量级工作流，让结构化数据与业务文档的协同变得更加无缝。
+
+---
+
+### 10. datasette-enrichments-re2 0.2a0
+
+**来源**: `Simon Willison` · **评分**: 前瞻 3/5 · 实用 5/5 | **链接**: [原文 (simonwillison.net)](https://simonwillison.net/2026/Dec/17/datasette-enrichments-re2/)
+
+Simon Willison 正式发布 datasette-enrichments-re2 0.2a0 测试版本。作为 Datasette 的数据增强插件，它依托 Google re2 正则表达式引擎，专门用于对存储在 SQLite 中的数据执行高效的正则转换与清洗操作。
+
+新版本的核心技术升级在于**对 Datasette Agent 提示词的集成适配**，并引入了**预期编辑结果的实时预览功能**，便于在执行大规模修改前核实效果；同时，它整合了全新的 **re2-pyodide** 运行库，实现了在 Pyodide 和 WebAssembly 环境下的原生支持，使得用户无需依赖后端服务器即可直接在 Datasette Lite（浏览器端）体验该插件的正则增强能力。
+
+该版本不仅进一步完善了 Datasette 的端侧离线数据处理体系，还大幅降低了正则批处理的验证门槛，为轻量化、纯前端的本地数据清洗与探索性分析提供了可靠的工程工具。
 
 ---
 
 ## ⚡ 快讯速览
 
-- **本地跑大模型提速 1.6 倍：谷歌联手英伟达、苹果、英特尔，打通全平台 AI 算力**（`IT之家`）— 谷歌联手英伟达、苹果和英特尔升级端侧推理运行时 LiteRT，通过新增桌面加速后端实现 Gemma 4 在全平台终端上的全方位提速与能效优化。 · [ithome.com](https://www.ithome.com/1/043/801.htm)
-- **Termexo 0.25.0 发布，支持跨仓库审查代码和按需读取远程终端历史**（`开源中国`）— 开源跨平台 AI 编程终端工作台 Termexo 发布 0.25.0 版本，新增支持多仓库独立审查代码差异，以及按需读取远程终端历史，进一步提升复杂项目开发中的多任务协作与远程运维效率。 · [oschina.net](https://www.oschina.net/news/504371)
-- **Replit 收购开源 AI 编程工具 Cline，斥资近亿美元买下 17 人团队**（`开源中国`）— Replit 斥资近亿美元收购开源 AI 编程工具 Cline 及其 17 人团队，折合每位工程师估值约 650 万美元。 · [oschina.net](https://www.oschina.net/news/504370/cline-joining-replit)
-- **Workflow SDK now supports unlimited events per run**（`Vercel`）— Vercel Workflow SDK 现已支持接入 QuickJS 运行环境，通过快照与状态恢复机制替代传统的完整事件日志回放，彻底打破了单次运行 25,000 个事件的上限，显著提升了处理无限事件流的智能体、聊天会话及循环轮询工作流的持久执行性能。 · [vercel.com](https://vercel.com/changelog/workflow-sdk-now-supports-unlimited-events-per-run)
-- **Audited ZDR is now live on AI Gateway**（`Vercel`）— Vercel AI Gateway 推出经独立审计的零数据保留（ZDR）新层级，提供标准与严格两种模式，支持将请求仅路由和故障转移至具备公开 ZDR 审计或认证的供应商，满足企业对数据隐私的安全合规需求。 · [vercel.com](https://vercel.com/changelog/audited-zdr-is-now-live-on-ai-gateway)
-- **You can't leak an OIDC token your Worker never sees: OIDC bindings for Workers**（`Cloudflare`）— Cloudflare 推出了 Workers 的 OIDC 绑定功能，通过由平台代理生命周期并隔离敏感凭证，避免动态令牌和短期凭证在不可信代码中泄露，显著提升了工作负载的安全性。 · [blog.cloudflare.com](https://blog.cloudflare.com/oidc-workers-bindings/)
-- **Goodbye Electron: Native desktop and web on Rune**（`Hacker News`）— Rune 桌面端正式告别 Electron 架构，转向全面采用原生桌面与 Web 技术栈，显著优化了产品的性能表现与运行效率。 · [opencode.ai](https://opencode.ai/changelog/v2.6.0) · [HN](https://news.ycombinator.com/item?id=50936753)
-- **Go 1.28 Release Candidate is released**（`Hacker News`）— Go 语言官方现已推出 1.28 版本的候选发布版本（RC），开发者可下载并参与新特性的测试与问题反馈。 · [go.dev](https://go.dev/doc/go1.28) · [HN](https://news.ycombinator.com/item?id=50938897)
-- **Magnolia, a free post-quantum CA operated in Europe**（`Lobste.rs`）— 欧洲推出名为 Magnolia 的免费后量子证书颁发机构（CA），采用 Merkle 树等密码学技术，旨在为网络通信提供抗量子计算攻击的安全防护。 · [blog.magnolia-ca.eu](https://blog.magnolia-ca.eu/hello/)
+- **安卓版 OpenAI Skydive 登场：0.1 秒听懂指令，AI 可看菜单找最便宜拉面**（`IT之家 + 量子位`）— 开发者保罗・罗森在三星折叠屏手机上成功复刻 OpenAI Skydive 核心功能，实现 0.1 秒本地语音指令处理与跨应用自动化控制。 · [ithome.com](https://www.ithome.com/1/043/817.htm)
+- **近 130 亿美元收购引外界疑虑，英伟达承诺将维持 Hugging Face 中立性**（`IT之家`）— 针对近 130 亿美元收购 Hugging Face 引发的垄断疑虑，英伟达官方回应称将坚守平台中立性，以保护并赢得 1800 万社区用户的信任，确保开源 AI 业务价值不受损。 · [ithome.com](https://www.ithome.com/1/043/806.htm)
+- **谷歌因儿童隐私违规被罚 10 亿美元，最终允许学校及家长关闭学生 AI 搜索权限**（`IT之家`）— 谷歌因儿童隐私违规面临 10 亿美元罚款，并与 FTC 达成和解。为此谷歌宣布将向全球 K-12 学校和家长开放管理权限，允许通过 Google Family Link 或学校管理后台关闭学生账号中的 AI Overview、AI Mode 及 Google Lens 等生成式 AI 搜索功能。 · [ithome.com](https://www.ithome.com/1/043/805.htm)
+- **Fine-Tuning NVIDIA Nemotron 3.5 Decision for Model Handoff in Agents**（`Hugging Face`）— Hugging Face 介绍了微调英伟达 Nemotron 3.5 模型以实现智能体系统中模型交接决策的方法，优化了多模型协作效率。 · [huggingface.co](https://huggingface.co/blog/nvidia/nemotron-decide-handoff)
+- **How GitHub Copilot Fusion picks a model, and other questions from GitHub Copilot Day**（`GitHub Blog`）— GitHub Copilot Day 公布了 Copilot Fusion 的动态模型选择与 effort 级别控制能力，其与微软 AI for Good Lab 合作显示成本比 Claude Code 搭配 Opus 5.5 Max 降低 58%、能耗降低 41%，并推出了将团队规范融入工作流的软件工厂功能。 · [blog.github.com](https://blog.github.com/ai-and-ml/how-github-copilot-fusion-picks-a-model-and-other-questions-from-github-copilot-day/)
+- **So much crawling goes to waste. We looked at how to make it smarter.**（`Cloudflare`）— Cloudflare 针对当前网络爬虫频繁重复抓取未更新页面造成服务器与抓取资源浪费的痛点，推出更智能的网页爬取优化方案，旨在降低源站负载并提升AI等场景的数据获取效率。 · [blog.cloudflare.com](https://blog.cloudflare.com/crawler-waste-freshness/)
+- **Claude Conjectures**（`Hacker News`）— Anthropic 推出 Claude Conjectures 动态，聚焦该 AI 模型在复杂推理、假设生成与前沿技术场景下的创新应用与工程价值。 · [anthropic.com](https://www.anthropic.com/conjectures) · [HN](https://news.ycombinator.com/item?id=50938868)
+- **1Password autofill leaked name, email and partial card numbers**（`Hacker News`）— 知名密码管理工具 1Password 被曝存在自动填充漏洞，导致用户的姓名、电子邮箱及部分银行卡号等敏感隐私数据发生泄露。 · [terra.security](https://www.terra.security/blog/1leak-1password-autofill-leak) · [HN](https://news.ycombinator.com/item?id=50939439)
+- **Keycloak authentication bypass/account takeover vulnerability**（`Hacker News`）— 欧洲计算机应急响应中心发布安全通告称，开源身份和访问管理系统 Keycloak 存在身份验证绕过与账户接管漏洞，需尽快采取修复措施。 · [nvd.nist.gov](https://nvd.nist.gov/vuln/detail/cve-2026-127227) · [HN](https://news.ycombinator.com/item?id=50942394)
+- **CVE-2026-128988: PHP shell escaping bypass legacy charsets – command injection**（`Hacker News`）— Hacker News 披露 PHP 存在 CVE-2026-128988 漏洞，攻击者可利用遗留字符集绕过 shell 转义机制并实施命令注入。 · [github.com](https://github.com/php/php-src/security/advisories/GHSA-8w5p-3fr7-83xp) · [HN](https://news.ycombinator.com/item?id=50936130)
 
 ---
 
@@ -161,9 +160,9 @@ OpenCode 正式发布 v2.6.3 版本，重点修复了桌面端与 Web 端的交�
 
 | 指标 | 数值 |
 |------|------|
-| 多源有效候选（去重后） | 75 条 |
-| 精选精读 / 快讯 | 10 篇精读 + 9 条快讯 |
+| 多源有效候选（去重后） | 57 条 |
+| 精选精读 / 快讯 | 10 篇精读 + 10 条快讯 |
 | 采集通道概况 | 量子位:6 · IT之家:8 · 开源中国:5 · 少数派:4 · 阮一峰周刊:1 · OpenAI:2 · DeepMind:2 · Google AI:3 · Hugging Face:3 · Vercel:3 · GitHub Blog:2 · Cloudflare:3 · Simon Willison:4 · Latent Space:2 · Interconnects:1 · GitHub Release:3 · Hacker News:15 · Lobste.rs:8 |
-| Gemini Token 与成本 | 总计 27,227 tokens (输入 22975 / 输出 4252 / 思考 0) · 预估 $0.0278 |
+| Gemini Token 与成本 | 总计 29,289 tokens (输入 24826 / 输出 4463 / 思考 0) · 预估 $0.0302 |
 
 *本报告由 HuaQloud AI 与科技日报流水线自动采集、跨源去重并生成 (Gemini (gemini-3.8-flash / gemini-3.5-flash-lite))*
