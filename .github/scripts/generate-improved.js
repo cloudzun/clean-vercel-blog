@@ -51,36 +51,44 @@ const BLOCKED_HN_DOMAINS = new Set([
 
 const CN_TECH_KEYWORD_RE =
   /DeepSeek|深度求索|通义|千问|Qwen|阿里云|钉钉|夸克|豆包|扣子|Coze|火山引擎|Trae|字节跳动|混元|元宝|腾讯云|微信|华为|盘古|昇腾|鸿蒙|文心|百度|智谱|GLM|Kimi|月之暗面|MiniMax|阶跃星辰|讯飞|大模型|智能体|Agent|AI|开源|MCP|具身|算力|编程/i;
+const ITHOME_EXCLUDE_RE =
+  /逆水寒|王者荣耀|原神|拼豆|皮肤|手游|车展|新车|续航|手机壳|降价|优惠|促销|抽奖|外卖/i;
+const OSCHINA_EXCLUDE_RE = /低代码|数据中台|接口发布平台|管理后台|建站/i;
 const SSPAI_KEYWORD_RE = /AI|应用|自动化|效率|工具|Agent|开发|工作流|模型|智能体|MCP|Claude|Gemini|GPT/i;
-const IFANR_KEYWORD_RE =
-  /AI|大模型|智能体|Agent|应用|阿里|字节|腾讯|华为|百度|DeepSeek|OpenAI|Anthropic|Google|苹果|开源|编程/i;
 
 const RSS_SOURCES = [
-  // 国内大厂与国产 AI 动态
-  { name: "量子位", url: "https://www.qbitai.com/feed", region: "cn", maxItems: 8, filterRe: null },
-  { name: "IT之家", url: "https://www.ithome.com/rss/", region: "cn", maxItems: 10, filterRe: CN_TECH_KEYWORD_RE },
-  { name: "开源中国", url: "https://www.oschina.net/news/rss", region: "cn", maxItems: 8, filterRe: null },
-  { name: "少数派", url: "https://sspai.com/feed", region: "cn", maxItems: 4, filterRe: SSPAI_KEYWORD_RE },
-  { name: "爱范儿", url: "https://www.ifanr.com/feed", region: "cn", maxItems: 4, filterRe: IFANR_KEYWORD_RE },
-  // 国际 AI 实验室与开发者平台官方博客
-  { name: "OpenAI", url: "https://openai.com/news/rss.xml", region: "global", maxItems: 3, filterRe: null },
-  { name: "Google AI", url: "https://blog.google/technology/ai/rss/", region: "global", maxItems: 3, filterRe: null },
-  { name: "Vercel", url: "https://vercel.com/atom", region: "global", maxItems: 3, filterRe: null },
-  { name: "GitHub Blog", url: "https://github.blog/feed/", region: "global", maxItems: 3, filterRe: null },
-  { name: "Cloudflare", url: "https://blog.cloudflare.com/rss/", region: "global", maxItems: 3, filterRe: null },
-  { name: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", region: "global", maxItems: 3, filterRe: null },
-  { name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", region: "global", maxItems: 4, filterRe: null },
+  // 国内实用性与原生大厂动态
+  { name: "量子位", url: "https://www.qbitai.com/feed", region: "cn", maxItems: 6, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "IT之家", url: "https://www.ithome.com/rss/", region: "cn", maxItems: 8, windowHours: 48, filterRe: CN_TECH_KEYWORD_RE, excludeRe: ITHOME_EXCLUDE_RE },
+  { name: "开源中国", url: "https://www.oschina.net/news/rss", region: "cn", maxItems: 5, windowHours: 48, filterRe: null, excludeRe: OSCHINA_EXCLUDE_RE },
+  { name: "少数派", url: "https://sspai.com/feed", region: "cn", maxItems: 4, windowHours: 48, filterRe: SSPAI_KEYWORD_RE, excludeRe: null },
+  { name: "阮一峰周刊", url: "https://www.ruanyifeng.com/blog/atom.xml", region: "cn", maxItems: 1, windowHours: 72, filterRe: null, excludeRe: null },
+  // 国际 AI 实验室、深度前瞻与工程平台一手源
+  { name: "OpenAI", url: "https://openai.com/news/rss.xml", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "DeepMind", url: "https://deepmind.google/blog/rss.xml", region: "global", maxItems: 2, windowHours: 72, filterRe: null, excludeRe: null },
+  { name: "Google AI", url: "https://blog.google/technology/ai/rss/", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "Hugging Face", url: "https://huggingface.co/blog/feed.xml", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "Vercel", url: "https://vercel.com/atom", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "GitHub Blog", url: "https://github.blog/feed/", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "Cloudflare", url: "https://blog.cloudflare.com/rss/", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", region: "global", maxItems: 4, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "Latent Space", url: "https://www.latent.space/feed", region: "global", maxItems: 2, windowHours: 72, filterRe: null, excludeRe: null },
+  { name: "Interconnects", url: "https://www.interconnects.ai/feed", region: "global", maxItems: 2, windowHours: 72, filterRe: null, excludeRe: null },
 ];
 
 const GITHUB_RELEASE_REPOS = [
   { repo: "langgenius/dify", label: "Dify", region: "cn" },
   { repo: "CherryHQ/cherry-studio", label: "Cherry Studio", region: "cn" },
-  { repo: "n8n-io/n8n", label: "n8n", region: "global" },
-  { repo: "anomalyco/opencode", label: "OpenCode", region: "global" },
-  { repo: "modelcontextprotocol/servers", label: "MCP Servers", region: "global" },
+  { repo: "labring/FastGPT", label: "FastGPT", region: "cn" },
   { repo: "bytedance/deer-flow", label: "ByteDance DeerFlow", region: "cn" },
   { repo: "coze-dev/coze-studio", label: "Coze Studio", region: "cn" },
   { repo: "infiniflow/ragflow", label: "RAGFlow", region: "cn" },
+  { repo: "n8n-io/n8n", label: "n8n", region: "global" },
+  { repo: "anomalyco/opencode", label: "OpenCode", region: "global" },
+  { repo: "modelcontextprotocol/servers", label: "MCP Servers", region: "global" },
+  { repo: "ollama/ollama", label: "Ollama", region: "global" },
+  { repo: "vllm-project/vllm", label: "vLLM", region: "global" },
+  { repo: "sgl-project/sglang", label: "SGLang", region: "global" },
 ];
 
 // ========== 时间工具 ==========
@@ -377,15 +385,19 @@ async function fetchRssSource(src, nowMs) {
   const xml = await fetchTextSafe(src.url, { timeoutMs: 10000, checkSsrf: false });
   if (!xml) return [];
   const parsed = parseFeedXml(xml);
-  const cutoff48 = nowMs - 48 * 3600 * 1000;
-  const cutoff72 = nowMs - 72 * 3600 * 1000;
+  const windowHrs = src.windowHours || 48;
+  const cutoffPrimary = nowMs - windowHrs * 3600 * 1000;
+  const cutoffFallback = nowMs - Math.max(windowHrs, 72) * 3600 * 1000;
 
-  let filtered = parsed.filter((item) => item.publishedAt === 0 || item.publishedAt >= cutoff48);
+  let filtered = parsed.filter((item) => item.publishedAt === 0 || item.publishedAt >= cutoffPrimary);
   if (filtered.length === 0) {
-    filtered = parsed.filter((item) => item.publishedAt >= cutoff72).slice(0, 2);
+    filtered = parsed.filter((item) => item.publishedAt >= cutoffFallback).slice(0, 2);
   }
   if (src.filterRe) {
     filtered = filtered.filter((item) => src.filterRe.test(`${item.title} ${item.summary.slice(0, 300)}`));
+  }
+  if (src.excludeRe) {
+    filtered = filtered.filter((item) => !src.excludeRe.test(`${item.title} ${item.summary.slice(0, 200)}`));
   }
 
   return filtered.slice(0, src.maxItems).map((item) => ({
@@ -875,7 +887,7 @@ async function callAI(prompt, { model = GEMINI_MODEL, retries = 2, useThinking =
   return "";
 }
 
-// ========== Stage 2: 跨源语义去重、共振合并与板块配额筛选 ==========
+// ========== Stage 2: 双维筛选（全球前瞻 + 国内实用）与一手源优先 ==========
 function fallbackSelectSections(candidates) {
   const cn = candidates.map((c, idx) => ({ c, idx })).filter((x) => x.c.region === "cn");
   const global = candidates.map((c, idx) => ({ c, idx })).filter((x) => x.c.region !== "cn");
@@ -885,21 +897,26 @@ function fallbackSelectSections(candidates) {
     for (const item of pool) {
       if (used.has(item.idx)) continue;
       used.add(item.idx);
-      out.push({ idx: item.idx, merged_indices: [] });
+      out.push({ idx: item.idx, merged_indices: [], foresight: 4, practicality: 4 });
       if (out.length >= count) break;
     }
     return out;
   };
-  const cn_bigtech = pick(cn, 3);
-  const ai_apps = pick(global.filter((x) => /ai|agent|llm|model|mcp|copilot|claude|gemini|openai/i.test(x.c.title)), 3);
-  const engineering = pick(global, 3);
-  const quick_bites = pick([...cn, ...global], 8);
+  const global_frontier = pick(global, 4);
+  const cn_ecosystem = pick(cn, 3);
+  const practical_tools = pick(
+    [...candidates.map((c, idx) => ({ c, idx }))].filter(
+      (x) => x.c.sources.includes("GitHub Release") || /release|v\d+\.|sdk|agent|tool|workflow|工作流/i.test(x.c.title)
+    ),
+    3
+  );
+  const quick_bites = pick([...global, ...cn], 8);
   return {
-    cn_bigtech,
-    ai_apps,
-    engineering,
+    global_frontier,
+    cn_ecosystem,
+    practical_tools,
     quick_bites,
-    daily_tags: ["AI应用", "大模型", "国内大厂", "开源工程"],
+    daily_tags: ["AI前沿", "Agent", "国内大厂", "工程实践"],
   };
 }
 
@@ -914,23 +931,25 @@ async function screenAndAllocateSections(candidates) {
     snippet: (c.feedSummary || "").replace(/\s+/g, " ").slice(0, 140),
   }));
 
-  const screenSystem = "你是严谨的科技日报主编，只输出合法 JSON，不输出任何额外说明或 Markdown 代码块。";
-  const screenPrompt = `请从以下多源候选新闻/发布列表中筛选、去重并分配版块，用于今日《AI 与科技日报》。
+  const screenSystem = "你是兼具全球前沿视野与国内工程实用主义的科技日报主编，只输出合法 JSON，不输出任何额外说明或 Markdown 代码块。";
+  const screenPrompt = `请从以下多源候选列表中筛选、去重并分配版块，用于今日《HuaQloud AI 与科技日报》。
 
-读者偏好（重要）：
-1. 强烈偏重 **AI 应用落地、Agent 工作流、开发工具、实用产品/模型发布**，以及 **国内大厂（阿里/通义千问、字节/豆包/扣子、腾讯/混元、华为、百度、DeepSeek、智谱、Kimi 等）与国产开源 AI 动态**；
-2. 剔除纯时政/地缘政治争议、纯社会八卦、单纯消费数码折扣促销、与软件/AI无关的纯图片漫画；
-3. **跨源同一事件去重**：若多个条目报道同一件事（例如英文官方博客、HN、国内媒体报道同一个模型或漏洞），只保留信息最完整的一条作为主条目 idx，把其余重复条目的编号放入 merged_indices，避免日报里重复出现；
-4. 同一产品/主题不要在同一版块扎堆。
+核心选编原则（务必严格遵守）：
+1. **前瞻性看海外一手（global_frontier）**：优先从 OpenAI、DeepMind、Google AI、Hugging Face、Vercel、GitHub Blog、Cloudflare、Simon Willison、Latent Space、Interconnects、Hacker News、Lobste.rs 挑选代表新模型能力、Agent 范式演进、开发平台升级、安全与协议拐点的**一手信息**。
+2. **实用性看国内原生（cn_ecosystem）**：只收录**真正发生在中国大厂或国内团队的原生动态**（如 DeepSeek、通义千问/阿里云、字节豆包/扣子/火山、腾讯混元、华为昇腾、智谱、Kimi、无问芯穹等原生模型/算力/工具进展）。
+3. **严禁二手转述霸占头条（Primary-Source-First）**：如果国内媒体（如 IT之家/量子位）仅仅是在转述或编译海外事件（例如 Google LiteRT、OpenAI 模型、Replit 收购、Anthropic、Mistral 等），**绝对不要**将其放进 cn_ecosystem，也不要让二手中文报道替代海外一手原文；请以海外一手来源/HN 为主条目 idx，把二手中文报道放入 merged_indices（或直接忽略）。
+4. **实用工具与版本（practical_tools）**：挑选今天直接可上手的开源 Release（OpenCode、Dify、n8n、vLLM、Ollama、MCP 等）、实战工作流或深度工程复盘（中外均可）。
+5. **降噪剔除**：剔除游戏娱乐（如游戏玩法更新）、消费数码评测、低代码/CRUD 商业广告、纯时政与娱乐八卦。
 
 输出 JSON Schema：
 {
-  "cn_bigtech": [{ "idx": number, "merged_indices": number[] }],  // 3-4条：国内大厂动态、国产 AI 模型/应用/开源发布
-  "ai_apps": [{ "idx": number, "merged_indices": number[] }],     // 3-4条：AI 应用、Agent、编程工具、前沿模型应用
-  "engineering": [{ "idx": number, "merged_indices": number[] }], // 2-3条：工程架构、开发者平台、开源与安全高价值精选
-  "quick_bites": [{ "idx": number, "merged_indices": number[] }], // 8-10条：其余高价值快讯（不与上面三个版块重复）
-  "daily_tags": string[]                                          // 4-6个精准中文或英文实体/主题标签（如 "DeepSeek", "AI Agent", "OpenCode"）
+  "global_frontier": [{ "idx": number, "merged_indices": number[], "foresight": number, "practicality": number }], // 3-4条，必须 region="global"
+  "cn_ecosystem": [{ "idx": number, "merged_indices": number[], "foresight": number, "practicality": number }],    // 2-3条，必须 region="cn" 且为国内原生事件
+  "practical_tools": [{ "idx": number, "merged_indices": number[], "foresight": number, "practicality": number }], // 2-3条，强实用工具/Release/实战工作流
+  "quick_bites": [{ "idx": number, "merged_indices": number[] }],                                                  // 8-10条：其余高价值快讯（不与上面重复）
+  "daily_tags": string[]                                                                                           // 4-6个精准中文或英文实体/主题标签
 }
+注：foresight（前瞻性）与 practicality（实用性）为 1-5 的整数。
 
 候选列表（共 ${compactList.length} 条）：
 ${JSON.stringify(compactList)}`;
@@ -939,7 +958,7 @@ ${JSON.stringify(compactList)}`;
     model: GEMINI_BRIEF_MODEL,
     useThinking: false,
     jsonMode: true,
-    maxOutputTokens: 2048,
+    maxOutputTokens: 2560,
     systemPrompt: screenSystem,
   });
 
@@ -949,12 +968,17 @@ ${JSON.stringify(compactList)}`;
     const cleaned = raw.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
     const parsed = JSON.parse(cleaned);
     const seenIdx = new Set();
-    const sanitizeSection = (arr, maxLen) => {
+    const clampScore = (v, def = 4) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 1 && n <= 5 ? Math.round(n) : def;
+    };
+    const sanitizeSection = (arr, maxLen, requiredRegion = null) => {
       if (!Array.isArray(arr)) return [];
       const res = [];
       for (const entry of arr) {
         const idx = typeof entry === "number" ? entry : Number(entry?.idx);
         if (!Number.isInteger(idx) || idx < 0 || idx >= candidates.length || seenIdx.has(idx)) continue;
+        if (requiredRegion && candidates[idx].region !== requiredRegion) continue;
         seenIdx.add(idx);
         const merged = Array.isArray(entry?.merged_indices)
           ? entry.merged_indices
@@ -962,26 +986,31 @@ ${JSON.stringify(compactList)}`;
               .filter((m) => Number.isInteger(m) && m >= 0 && m < candidates.length && !seenIdx.has(m))
           : [];
         merged.forEach((m) => seenIdx.add(m));
-        res.push({ idx, merged_indices: merged });
+        res.push({
+          idx,
+          merged_indices: merged,
+          foresight: clampScore(entry?.foresight, 4),
+          practicality: clampScore(entry?.practicality, 4),
+        });
         if (res.length >= maxLen) break;
       }
       return res;
     };
 
-    const cn_bigtech = sanitizeSection(parsed.cn_bigtech, 4);
-    const ai_apps = sanitizeSection(parsed.ai_apps, 4);
-    const engineering = sanitizeSection(parsed.engineering, 3);
-    const quick_bites = sanitizeSection(parsed.quick_bites, 10);
+    const global_frontier = sanitizeSection(parsed.global_frontier, 4, "global");
+    const cn_ecosystem = sanitizeSection(parsed.cn_ecosystem, 3, "cn");
+    const practical_tools = sanitizeSection(parsed.practical_tools, 3, null);
+    const quick_bites = sanitizeSection(parsed.quick_bites, 10, null);
 
-    if (cn_bigtech.length + ai_apps.length + engineering.length < 4) {
+    if (global_frontier.length + cn_ecosystem.length + practical_tools.length < 4) {
       return fallbackSelectSections(candidates);
     }
 
     const daily_tags = Array.isArray(parsed.daily_tags)
       ? parsed.daily_tags.map((t) => String(t).trim()).filter(Boolean).slice(0, 6)
-      : ["AI应用", "大模型", "国内大厂"];
+      : ["AI前沿", "Agent", "国内大厂"];
 
-    return { cn_bigtech, ai_apps, engineering, quick_bites, daily_tags };
+    return { global_frontier, cn_ecosystem, practical_tools, quick_bites, daily_tags };
   } catch (err) {
     log("WARN", `Stage 2 JSON 解析失败，启用规则兜底筛选: ${err.message}`);
     return fallbackSelectSections(candidates);
@@ -989,7 +1018,13 @@ ${JSON.stringify(compactList)}`;
 }
 
 function hydrateEntry(candidates, slot) {
-  const primary = { ...candidates[slot.idx], sources: [...candidates[slot.idx].sources], sourceUrls: { ...candidates[slot.idx].sourceUrls } };
+  const primary = {
+    ...candidates[slot.idx],
+    sources: [...candidates[slot.idx].sources],
+    sourceUrls: { ...candidates[slot.idx].sourceUrls },
+    foresight: slot.foresight || null,
+    practicality: slot.practicality || null,
+  };
   for (const mIdx of slot.merged_indices || []) {
     const extra = candidates[mIdx];
     if (!extra) continue;
@@ -1085,9 +1120,9 @@ ${snippet ? `内容提示: ${snippet}` : ""}
 async function synthesizeDailyHighlights(sections) {
   const blocks = [];
   for (const [label, list] of [
-    ["国内大厂与国产 AI", sections.cn_bigtech],
-    ["AI 应用与 Agent", sections.ai_apps],
-    ["工程与安全", sections.engineering],
+    ["全球前沿与范式风向", sections.global_frontier],
+    ["国内大厂与本土生态", sections.cn_ecosystem],
+    ["实用工具与版本发布", sections.practical_tools],
   ]) {
     if (list.length === 0) continue;
     blocks.push(
@@ -1104,7 +1139,7 @@ async function synthesizeDailyHighlights(sections) {
 ${blocks.join("\n\n")}
 
 要求：
-1. 必须先点出今日**国内大厂/国产 AI**和**AI 应用生态**的核心动向，再概括工程/开源/安全亮点；
+1. 先点出今日**全球 AI/工程前沿风向**，再归纳**国内大厂原生进展**与**可直接上手的工具/版本亮点**；
 2. 提及的具体产品、版本、数字必须严格来自上面的已整理内容，绝不编造；
 3. 直接输出一段连贯文字，不要分点、不要标题、不要 HTML。`;
 
@@ -1135,7 +1170,11 @@ function formatItemMetaLine(item) {
   } else if (item.sourceUrls["Lobste.rs"] && item.sourceUrls["Lobste.rs"] !== item.url) {
     links.push(`[Lobste.rs (${item.score}⭐/${item.comments}💬)](${item.sourceUrls["Lobste.rs"]})`);
   }
-  return `**来源**: ${badges}${resonance} | **链接**: ${links.join(" · ")}`;
+  const scoreBadge =
+    item.foresight && item.practicality
+      ? ` · **评分**: 前瞻 ${item.foresight}/5 · 实用 ${item.practicality}/5`
+      : "";
+  return `**来源**: ${badges}${resonance}${scoreBadge} | **链接**: ${links.join(" · ")}`;
 }
 
 function renderSectionMarkdown(heading, items, startNum) {
@@ -1170,16 +1209,16 @@ function buildReportMarkdown({ timeInfo, highlights, sections, tags, sourceStats
   md += `---\n\n`;
 
   md += `**生成时间**: ${timeInfo.displayTime}  \n`;
-  md += `**信息源覆盖**: 国内科技与开源社区（量子位 / IT之家 / 开源中国 / 少数派 / 爱范儿） · 国际 AI 官方与工程社区（OpenAI / Google AI / Hugging Face / Vercel / GitHub / Cloudflare / HN / Lobste.rs） · 热门 AI 应用 GitHub Releases  \n`;
+  md += `**信息源覆盖**: 全球一手与前瞻信源（OpenAI / DeepMind / Google AI / Hugging Face / Vercel / GitHub / Cloudflare / Simon Willison / Latent Space / Interconnects / HN / Lobste.rs） · 国内实用与原生生态（量子位 / IT之家 / 开源中国 / 少数派 / 阮一峰周刊） · 核心 AI 工具 GitHub Releases  \n`;
   md += `**AI 编排**: ${AI_LABEL}\n\n`;
 
   md += `## 📝 今日看点\n\n${highlights}\n\n`;
 
   let nextNum = 1;
   for (const [heading, list] of [
-    ["🇨🇳 国内大厂与国产 AI 动态", sections.cn_bigtech],
-    ["🚀 AI 应用、Agent 与开发工具", sections.ai_apps],
-    ["🛠️ 工程架构、开源与安全精选", sections.engineering],
+    ["🔭 全球前沿与范式风向", sections.global_frontier],
+    ["🇨🇳 国内大厂与本土生态", sections.cn_ecosystem],
+    ["🧰 实用工具、工作流与版本发布", sections.practical_tools],
   ]) {
     const rendered = renderSectionMarkdown(heading, list, nextNum);
     md += rendered.md;
@@ -1202,7 +1241,7 @@ function buildReportMarkdown({ timeInfo, highlights, sections, tags, sourceStats
   }
 
   const deepCount =
-    sections.cn_bigtech.length + sections.ai_apps.length + sections.engineering.length;
+    sections.global_frontier.length + sections.cn_ecosystem.length + sections.practical_tools.length;
   md += `## 📊 本期采集与成本统计\n\n`;
   md += `| 指标 | 数值 |\n|------|------|\n`;
   md += `| 多源有效候选（去重后） | ${candidateCount} 条 |\n`;
@@ -1247,15 +1286,15 @@ async function main() {
   log("INFO", `Stage 2: 调用 ${GEMINI_BRIEF_MODEL} 对 ${candidates.length} 条候选进行跨源去重与筛选...`);
   const allocation = await screenAndAllocateSections(candidates);
   const sections = {
-    cn_bigtech: allocation.cn_bigtech.map((s) => hydrateEntry(candidates, s)),
-    ai_apps: allocation.ai_apps.map((s) => hydrateEntry(candidates, s)),
-    engineering: allocation.engineering.map((s) => hydrateEntry(candidates, s)),
+    global_frontier: allocation.global_frontier.map((s) => hydrateEntry(candidates, s)),
+    cn_ecosystem: allocation.cn_ecosystem.map((s) => hydrateEntry(candidates, s)),
+    practical_tools: allocation.practical_tools.map((s) => hydrateEntry(candidates, s)),
     quick_bites: allocation.quick_bites.map((s) => hydrateEntry(candidates, s)),
   };
-  const deepItems = [...sections.cn_bigtech, ...sections.ai_apps, ...sections.engineering];
+  const deepItems = [...sections.global_frontier, ...sections.cn_ecosystem, ...sections.practical_tools];
   log(
     "SUCCESS",
-    `Stage 2 完成: 国内大厂 ${sections.cn_bigtech.length} 条 · AI应用 ${sections.ai_apps.length} 条 · 工程安全 ${sections.engineering.length} 条 · 快讯 ${sections.quick_bites.length} 条`
+    `Stage 2 完成: 全球前沿 ${sections.global_frontier.length} 条 · 国内原生 ${sections.cn_ecosystem.length} 条 · 实用工具 ${sections.practical_tools.length} 条 · 快讯 ${sections.quick_bites.length} 条`
   );
 
   // Stage 3: 并发精读与快讯生成

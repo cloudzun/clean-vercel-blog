@@ -70,7 +70,7 @@ enableGitInfo = true
   
   # Site default theme ("light", "dark", "auto")
   defaultTheme = "auto"
-  description = "每日汇聚国内大厂动态、AI 应用实践与全球工程精选"
+  description = "每日汇聚全球一手技术前瞻与国内 AI 实用落地动态"
   
   # Public git repo url only then enableGitInfo is true
   gitRepo = "https://github.com/cloudzun/clean-vercel-blog"
