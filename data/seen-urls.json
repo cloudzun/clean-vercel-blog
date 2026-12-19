@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18",
+  "updatedAt": "2026-12-19",
   "items": {
     "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1": "2026-12-18",
     "https://mistral.ai/news/mistral-5": "2026-12-18",
@@ -39,6 +39,26 @@
     "https://anthropic.com/conjectures": "2026-12-18",
     "https://terra.security/blog/1leak-1password-autofill-leak": "2026-12-18",
     "https://nvd.nist.gov/vuln/detail/cve-2026-127227": "2026-12-18",
-    "https://github.com/php/php-src/security/advisories/GHSA-8w5p-3fr7-83xp": "2026-12-18"
+    "https://github.com/php/php-src/security/advisories/GHSA-8w5p-3fr7-83xp": "2026-12-18",
+    "https://openai.com/index/introducing-gpt-live-1-2": "2026-12-19",
+    "https://github.com/anthropics/rattle": "2026-12-19",
+    "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium": "2026-12-19",
+    "https://latent.space/p/databricks-unity-ontology": "2026-12-19",
+    "https://oschina.net/news/504393": "2026-12-19",
+    "https://oschina.net/news/504396": "2026-12-19",
+    "https://qbitai.com/2026/12/517972.html": "2026-12-19",
+    "https://github.com/anomalyco/opencode/releases/tag/v2.6.4": "2026-12-19",
+    "https://github.com/modelcontextprotocol/servers/releases/tag/v2.9.0": "2026-12-19",
+    "https://github.com/ollama/ollama/releases/tag/v0.40.24": "2026-12-19",
+    "https://ithome.com/1/044/362.htm": "2026-12-19",
+    "https://ithome.com/1/044/349.htm": "2026-12-19",
+    "https://vercel.com/changelog/seedance-2-6-now-available-on-ai-gateway": "2026-12-19",
+    "https://developers.googleblog.com/run-gemma-4-faster-on-desktop-with-new-litert-accelerators": "2026-12-19",
+    "https://github.com/V3sr/chonk.cpp": "2026-12-19",
+    "https://project-elyx.github.io/ATor": "2026-12-19",
+    "https://lwn.net/SubscriberLink/1113183/274435b7696666a2": "2026-12-19",
+    "https://ithome.com/1/044/372.htm": "2026-12-19",
+    "https://knoxcall.com/blog/article/redis-github-breach-package-signing-key": "2026-12-19",
+    "https://cockroachlabs.com/blog/source-code-protection": "2026-12-19"
   }
 }
