@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19",
+  "updatedAt": "2026-12-20",
   "items": {
     "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1": "2026-12-18",
     "https://mistral.ai/news/mistral-5": "2026-12-18",
@@ -59,6 +59,26 @@
     "https://lwn.net/SubscriberLink/1113183/274435b7696666a2": "2026-12-19",
     "https://ithome.com/1/044/372.htm": "2026-12-19",
     "https://knoxcall.com/blog/article/redis-github-breach-package-signing-key": "2026-12-19",
-    "https://cockroachlabs.com/blog/source-code-protection": "2026-12-19"
+    "https://cockroachlabs.com/blog/source-code-protection": "2026-12-19",
+    "https://openai.com/index/human-oversight-of-ai-research": "2026-12-20",
+    "https://openai.com/index/how-we-built-intelligent-ui": "2026-12-20",
+    "https://blog.google/innovation-and-ai/technology/ai/2026-google-year-in-review": "2026-12-20",
+    "https://latent.space/p/ainews-gpt-live-1-2": "2026-12-20",
+    "https://qbitai.com/2026/12/517993.html": "2026-12-20",
+    "https://qbitai.com/2026/12/517989.html": "2026-12-20",
+    "https://oschina.net/news/504397": "2026-12-20",
+    "https://oschina.net/news/504404": "2026-12-20",
+    "https://github.com/anomalyco/opencode/releases/tag/v2.6.5": "2026-12-20",
+    "https://github.com/ollama/ollama/releases/tag/v0.40.25": "2026-12-20",
+    "https://qbitai.com/2026/12/517995.html": "2026-12-20",
+    "https://ithome.com/1/044/649.htm": "2026-12-20",
+    "https://ithome.com/1/044/645.htm": "2026-12-20",
+    "https://oschina.net/news/504394": "2026-12-20",
+    "https://vercel.com/changelog/muse-glimmer-1-5-now-available-on-ai-gateway": "2026-12-20",
+    "https://blog.github.com/security/adding-custom-codeql-queries-to-code-scanning": "2026-12-20",
+    "https://github.com/the-shop/mitnc": "2026-12-20",
+    "https://news.ycombinator.com/item?id=50968353": "2026-12-20",
+    "https://theregister.com/security/2026/12/18/1password-to-ditch-corporate-linux-devices-after-bogus-job-interview-led-to-breach/5317662": "2026-12-20",
+    "https://modulovalue.com/blog/bugs-in-a-verified-parser": "2026-12-20"
   }
 }
