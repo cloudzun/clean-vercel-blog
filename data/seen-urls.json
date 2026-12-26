@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25",
+  "updatedAt": "2026-12-26",
   "items": {
     "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1": "2026-12-18",
     "https://mistral.ai/news/mistral-5": "2026-12-18",
@@ -171,6 +171,24 @@
     "https://jeffgeerling.com/blog/2026/thelio-astra-hackintosh-with-amd-gpu": "2026-12-25",
     "https://openwall.com/lists/oss-security/2026/12/24/12": "2026-12-25",
     "https://calif.io/research/airdrop": "2026-12-25",
-    "https://blog.rust-lang.org/2026/12/24/Rust-1.101.0": "2026-12-25"
+    "https://blog.rust-lang.org/2026/12/24/Rust-1.101.0": "2026-12-25",
+    "https://twitter.com/_sholtodouglas/status/2136543791209455758": "2026-12-26",
+    "https://news.ycombinator.com/item?id=51050528": "2026-12-26",
+    "https://docs.inference.coop/": "2026-12-26",
+    "https://qbitai.com/2026/12/519501.html": "2026-12-26",
+    "https://qbitai.com/2026/12/519436.html": "2026-12-26",
+    "https://qbitai.com/2026/12/519396.html": "2026-12-26",
+    "https://github.com/langgenius/dify/releases/tag/1.21.1": "2026-12-26",
+    "https://github.com/vllm-project/vllm/releases/tag/v0.36.0": "2026-12-26",
+    "https://oschina.net/news/504550": "2026-12-26",
+    "https://vercel.com/changelog/kimi-k3-2-flash-now-available-on-ai-gateway": "2026-12-26",
+    "https://vercel.com/changelog/glm-5-4-from-z-ai-is-now-available-on-vercel-token-pass": "2026-12-26",
+    "https://github.com/modelcontextprotocol/servers/releases/tag/v2.10.0": "2026-12-26",
+    "https://freenet.org/about/news/freenet-1-0": "2026-12-26",
+    "https://discourse.nixos.org/t/found-a-backdoor-on-my-nixos-laptop-disguised-as-a-nix-update-service/80793": "2026-12-26",
+    "https://mpov.timmorgan.org/i-built-a-ruby-compiler-part-2": "2026-12-26",
+    "https://ruby-lang.org/en/news/2026/12/25/ruby-4-1-0-released": "2026-12-26",
+    "https://ithome.com/1/047/796.htm": "2026-12-26",
+    "https://oschina.net/news/504555": "2026-12-26"
   }
 }
