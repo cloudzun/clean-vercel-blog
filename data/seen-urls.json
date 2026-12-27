@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-27",
   "items": {
     "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1": "2026-12-18",
     "https://mistral.ai/news/mistral-5": "2026-12-18",
@@ -189,6 +189,23 @@
     "https://mpov.timmorgan.org/i-built-a-ruby-compiler-part-2": "2026-12-26",
     "https://ruby-lang.org/en/news/2026/12/25/ruby-4-1-0-released": "2026-12-26",
     "https://ithome.com/1/047/796.htm": "2026-12-26",
-    "https://oschina.net/news/504555": "2026-12-26"
+    "https://oschina.net/news/504555": "2026-12-26",
+    "https://simonwillison.net/2026/Dec/26/sholto-douglas": "2026-12-27",
+    "https://latent.space/p/goodfire-2": "2026-12-27",
+    "https://epoch.ai/data-insights/laptop-open-models-eci-gap": "2026-12-27",
+    "https://qbitai.com/2026/12/519626.html": "2026-12-27",
+    "https://ithome.com/1/048/009.htm": "2026-12-27",
+    "https://ithome.com/1/047/995.htm": "2026-12-27",
+    "https://github.com/labring/FastGPT/releases/tag/v4.17.10": "2026-12-27",
+    "https://github.com/CherryHQ/cherry-studio/releases/tag/v2.2.12": "2026-12-27",
+    "https://simonwillison.net/2026/Dec/25/building-datasette-plugins": "2026-12-27",
+    "https://news.ycombinator.com/item?id=51061881": "2026-12-27",
+    "https://aaronfeller.substack.com/p/the-bitter-lesson-of-biology": "2026-12-27",
+    "https://stepsecurity.io/blog/proxmox-cve-2026-157312-spiceterm-console-root": "2026-12-27",
+    "https://github.com/bazelbuild/bazel/issues/32824": "2026-12-27",
+    "https://rysana.com/ftlc": "2026-12-27",
+    "https://lesswrong.com/posts/iq55dAWX7m2EYP6SZ/is-buffer-overflow-detection-already-clean-in-qwen3-32b": "2026-12-27",
+    "https://moonotype.jross.dev/": "2026-12-27",
+    "https://nick-black.com/dankwiki/index.php/Glibc_cbrt_is_not_monotonic": "2026-12-27"
   }
 }
