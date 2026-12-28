@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27",
+  "updatedAt": "2026-12-28",
   "items": {
     "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1": "2026-12-18",
     "https://mistral.ai/news/mistral-5": "2026-12-18",
@@ -206,6 +206,26 @@
     "https://rysana.com/ftlc": "2026-12-27",
     "https://lesswrong.com/posts/iq55dAWX7m2EYP6SZ/is-buffer-overflow-detection-already-clean-in-qwen3-32b": "2026-12-27",
     "https://moonotype.jross.dev/": "2026-12-27",
-    "https://nick-black.com/dankwiki/index.php/Glibc_cbrt_is_not_monotonic": "2026-12-27"
+    "https://nick-black.com/dankwiki/index.php/Glibc_cbrt_is_not_monotonic": "2026-12-27",
+    "https://deepmind.google/blog/dedicated-cryptanalysis-safeguards-for-gemini": "2026-12-28",
+    "https://vercel.com/changelog/auto-routing-now-available-on-ai-gateway": "2026-12-28",
+    "http://chunkofcoal.com/posts/gpu-json": "2026-12-28",
+    "https://epoch.ai/data-insights/nvidia-euv-capacity-share": "2026-12-28",
+    "https://qbitai.com/2026/12/519715.html": "2026-12-28",
+    "https://ithome.com/1/048/285.htm": "2026-12-28",
+    "https://ithome.com/1/048/293.htm": "2026-12-28",
+    "https://oschina.net/news/504570": "2026-12-28",
+    "https://oschina.net/news/504568": "2026-12-28",
+    "https://oschina.net/news/504567": "2026-12-28",
+    "https://qbitai.com/2026/12/519778.html": "2026-12-28",
+    "https://qbitai.com/2026/12/519770.html": "2026-12-28",
+    "https://qbitai.com/2026/12/519757.html": "2026-12-28",
+    "https://qbitai.com/2026/12/519737.html": "2026-12-28",
+    "https://ithome.com/1/048/288.htm": "2026-12-28",
+    "https://oschina.net/news/504566": "2026-12-28",
+    "https://oschina.net/news/504564": "2026-12-28",
+    "https://eprint.iacr.org/2026/3595": "2026-12-28",
+    "https://asahilinux.org/2026/12/progress-report-7-4": "2026-12-28",
+    "https://axxzywastaken.github.io/aurora-feed": "2026-12-28"
   }
 }
