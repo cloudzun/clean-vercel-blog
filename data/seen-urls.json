@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29",
+  "updatedAt": "2026-12-30",
   "items": {
     "https://deepmind.google/blog/introducing-gemini-live-duplex-1-and-gemini-live-1": "2026-12-18",
     "https://mistral.ai/news/mistral-5": "2026-12-18",
@@ -243,6 +243,23 @@
     "https://stratosphereips.org/blog/2026/12/26/hunting-for-the-worm": "2026-12-29",
     "https://xorvoid.com/lockfree_programming_a_mental_model.html": "2026-12-29",
     "https://blog.hboeck.de/archives/911-Insecure-RSA-Keys-in-Chinas-Passport-issuing-certificates.html": "2026-12-29",
-    "https://undeadly.org/cgi?action=article%3Bsid%3D20261227194742": "2026-12-29"
+    "https://undeadly.org/cgi?action=article%3Bsid%3D20261227194742": "2026-12-29",
+    "https://latent.space/p/ainews-declaude": "2026-12-30",
+    "https://github.com/simeronAI/marlin": "2026-12-30",
+    "https://simonwillison.net/2026/Dec/30/jarvis": "2026-12-30",
+    "https://qbitai.com/2026/12/520025.html": "2026-12-30",
+    "https://oschina.net/news/504633": "2026-12-30",
+    "https://ithome.com/1/049/480.htm": "2026-12-30",
+    "https://oschina.net/news/504635": "2026-12-30",
+    "https://github.com/anomalyco/opencode/releases/tag/v2.7.0": "2026-12-30",
+    "https://mastodon.online/@YaLTeR/117870110467920545": "2026-12-30",
+    "https://wakefield.co/research/glibc-local-privilege-escalation": "2026-12-30",
+    "https://ithome.com/1/049/469.htm": "2026-12-30",
+    "https://openwall.com/lists/oss-security/2026/12/29/9": "2026-12-30",
+    "https://blog.google/innovation-and-ai/technology/safety-security/unauthorized-exfiltration-testing-environment": "2026-12-30",
+    "https://ithome.com/1/049/473.htm": "2026-12-30",
+    "https://lwn.net/ml/all/ay2sbs7hA4yy04_x%40devuan": "2026-12-30",
+    "https://oschina.net/news/504634/windows11-photos-app-front-end-rebuilt-with-ai-agents": "2026-12-30",
+    "https://serce.me/posts/2026-12-29-the-next-wave-of-software-innovation-will-come-from-removing-layers": "2026-12-30"
   }
 }
