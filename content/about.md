@@ -1,167 +1,51 @@
 ---
-title: "About"
+title: "关于本站与作者"
 date: 2026-02-27T09:00:00+08:00
+lastmod: 2027-01-01T10:35:00+08:00
 draft: false
 ---
 
-# 👋 你好，我是 HuaQloud 
+## 📰 关于 HuaQloud AI 与科技日报
 
-## 🎯 身份标签
-
-- **讲师** 🎓 - AI 协同编程与 Vibe Coding 方法论布道者，设计并交付多套企业培训课程
-- **工程师** 💻 - 专注于 AI Agent 工作流、LLM 应用开发和自动化实践
-- **博主** 📝 - 分享 AI、自动化和开发经验，已发布 115+ 篇技术文章
-
-> **核心理念**：人类保持架构决策权与质量判断，AI 负责代码执行与方案生成——在每个开发环节持续交互、相互增强。
+**HuaQloud AI 与科技日报（`blog.huaqloud.com`）** 聚焦「全球前沿风向 × 国内工程落地」双轴视角，每日精选 AI 大模型、Agent 工程、开发工具链与云原生领域的重磅动态，并结合一线企业交付经验输出深度技术解读与实践复盘。
 
 ---
 
-## 🔬 研究与应用方向
+## 👨‍🏫 作者简介 · 程尊华（CloudZun）
 
-基于在 **AI 协同编程教育** 和 **Agentic AI 工作流** 领域的实践，专注于以下方向：
+**企业级 AI 与云原生实战讲师 · 独立课程研发**  
+原微软（中国）解决方案技术专家（TSP） · 前埃森哲技术经理
 
-### 1. AI 协同编程教育体系
+2000 年投身企业级 IT 技术与培训一线，兼具跨国原厂售前架构论证、全球咨询机构技术战略与实战授课积淀，长期服务银行、证券、保险、通信运营商、能源与大型制造等政企客户。
 
-设计并交付系统化的 AI 编程课程，帮助开发者掌握与 AI 协作的新范式：
-
-- **OpenCode Labs** - 15 个渐进式实验，从终端 TUI 到多 Agent 协同
-- **LLM Chatbot Workshop** - 从零构建具备 RAG、Function Calling、MCP 协议的聊天机器人
-- **核心方法**：用自然语言驱动代码生成，人类定义"做什么"和"为什么"，AI 负责"怎么做"
-
-### 2. Vibe Coding 方法论
-
-探索"放手让 AI 写代码"的边界与质量保障机制：
-
-- **Vibe Coding Camp** - 3 款产品 × 5 轮迭代，独立开发者实操训练
-- **Vibe Ecommerce** - 从原型到生产级全栈应用的 6 阶段演进记录
-- **7-Gate 质量门控**：每个迭代阶段经过完整的验收流程，不跳过任何一关
-
-### 3. 企业办公自动化培训
-
-将 AI 编程能力赋能给非技术背景的办公人群：
-
-- **Vibe Working** - 适配 Microsoft MS-4004 课程，10 个办公场景 × 50+ 实验
-- **适用人群**：高管、销售、财务、HR、市场、运营、法务等
-- **核心理念**：零基础友好，用自然语言描述需求即可提升效率
-
-### 4. Agentic AI 工作流实践
-
-深度使用并研究新一代 AI 编程工具链：
-
-- **工具栈**：OpenClaw、OpenCode、Claude Code、Cursor
-- **应用场景**：自定义 Agent、并行多实例、规格驱动开发 (SDD)、代码审查流水线
-- **技术心得**：75+ LLM 提供商配置、国内服务适配（阿里云百炼）、多 Agent 协同编排
+| 维度 | 核心积淀 |
+| :--- | :--- |
+| **实战授课** | 2000 年起深耕一线 · 累计企业级授课 **10,000+ 小时** · 参训技术骨干与管理者 **14,000+ 人次** |
+| **权威背书** | Microsoft Certified Trainer（2003 至今）· 6 年中国区 MCT Regional Lead · 6 年 Microsoft MVP |
+| **标准与认证** | 参与工信部教育与考试中心《FDE 解决方案工程师（高级）》《人工智能工程师（高级）》课程编写与授课 · 持 CKA / AZ-305 / DP-600 / DP-700 / GH-300 等认证 |
 
 ---
 
-## 🚀 代表项目
+## 📚 四大核心课程线与企业内训
 
-### 教育类项目
+除每日科技日报外，我持续独立研发并交付四条体系化企业实战课程线（全套教材、脱敏业务沙盒与评测基线自研）：
 
-| 项目 | 描述 | 链接 |
-|------|------|------|
-| **OpenCode Labs** | AI 协同编程实战手册，15 个实验从基础到 SDD 规格驱动开发 | [GitHub](https://github.com/cloudzun/opencode-labs) |
-| **Vibe Coding Camp** | 独立开发者实操营，3 款产品×5 轮迭代完整课程 | [GitHub](https://github.com/cloudzun/vibe-coding-camp) |
-| **LLM Chatbot Workshop** | 从零构建 AI 聊天机器人，涵盖 RAG、Function Calling、MCP 协议 | [GitHub](https://github.com/cloudzun/llm-chatbot-workshop) |
-| **Vibe Working** | 企业办公自动化培训，10 个场景 50+ 实验，零基础友好 | [GitHub](https://github.com/cloudzun/vibe-working) |
+1. **FDE 前沿部署工程师体系**：覆盖信通院 L1 通用基础、Echo + Delta 端到端实战交付、开源 7 步交付手册与 5 大政企行业元本体复用演示。
+2. **AI Coding 与 Agentic 工程实践**：面向研发团队的规格驱动开发（SDD）、RAG 溯源、MCP 协议集成与多 Agent 协同工作流。
+3. **企业办公 AI 效能内训（WorkBuddy）**：从高管工作坊、全员提效到业务骨干与内部种子讲师培养的分层体系（含 20 套脱敏行业沙盒）。
+4. **云原生与 Kubernetes 实战**：适配现代生产架构与 CKA/CKAD/CKS 认证体系的企业级容器实战。
 
-### 工程实践类项目
-
-| 项目 | 描述 | 链接 |
-|------|------|------|
-| **Vibe Ecommerce** | 从 Vibe Coding 原型到生产级全栈应用的完整演进记录（6 阶段） | [GitHub](https://github.com/cloudzun/vibe-ecommerce) |
-| **HN Daily Digest** | Hacker News 每日精选，AI 生成深度分析摘要，自动发布 | [博客文章](/posts/2026-03-21-hn-daily-digest/) |
-| **M7 Stock Analysis** | 科技巨头投资分析系统，自动采集数据 + 新闻，生成报告 | [博客文章](/posts/2026-03-07-m7-analysis-cn/) |
+> 如需查看 **完整履历、45 门课程详细大纲与开源项目列表**，请访问主站：
+> - **讲师官网（推荐）**：[https://www.huaqloud.com](https://www.huaqloud.com)
+> - **同步官网**：[https://www.cloudzun.com](https://www.cloudzun.com)
 
 ---
 
-## 💼 技术培训与咨询服务
+## 📬 合作与联系
 
-我提供以下领域的技术培训和咨询顾问服务：
+欢迎交流 AI 工程落地、企业内训定制、场景沙盒换壳或技术议题探讨：
 
-### 培训课程
-
-- **AI 协同编程工作坊** - 1-2 天密集训练，掌握 OpenCode/Claude Code 工作流
-- **Vibe Coding 实战营** - 4 周项目制学习，从原型到生产级应用
-- **企业办公自动化** - 针对非技术团队的 AI 效率提升培训
-- **LLM 应用开发** - RAG、Function Calling、MCP 协议实战
-
-### 咨询服务
-
-- AI 工作流设计与优化
-- Agentic AI 系统架构评审
-- 技术团队 AI 能力建设
-- 自动化机会识别与实施
-
-📧 **联系邮箱**: [info@cloudzun.com](mailto:info@cloudzun.com)
-
----
-
-## 📚 技术栈
-
-| 领域 | 技术/工具 |
-|------|----------|
-| **AI 编程助手** | OpenCode, OpenClaw, Claude Code, Cursor, GitHub Copilot |
-| **LLM 服务** | 阿里云百炼，硅基流动，Rocco, Anthropic, OpenAI |
-| **编程语言** | Python, JavaScript, TypeScript, Node.js |
-| **前端框架** | Astro, React, Next.js, Tailwind CSS, Vanilla JS |
-| **后端技术** | Express, FastAPI, Knex, SQLite, PostgreSQL |
-| **AI 技术** | RAG, Function Calling, MCP Protocol, Embedding, Agent 编排 |
-| **部署运维** | Docker, GitHub Actions, Vercel, Azure, GitHub Pages |
-
----
-
-
-## 📬 联系方式
-
-**欢迎交流技术问题、培训合作或 AI 应用探讨！**
-
-- **微信**: flagzun
-- **GitHub**: [@cloudzun](https://github.com/cloudzun)
-- **网站**: [www.cloudzun.com](https://www.cloudzun.com/)
-- **博客**: [blog.huaqloud.com](https://blog.huaqloud.com/)
-- **邮件**: [info@cloudzun.com](mailto:info@cloudzun.com)
-- **LinkedIn**: [linkedin.com/in/cloudzun](https://www.linkedin.com/in/cloudzun)
-- **Telegram**: [@cloudzun](https://t.me/cloudzun)
-
----
-
-## 🌟 网站技术
-
-这个网站本身也是一个教学案例——**从搭建、内容迁移到后续运维，全部由我指挥 OpenClaw 完成**：
-
-- **框架**: Astro 6 + Tailwind CSS
-- **主题**: Astro Paper（高度定制）
-- **部署**: GitHub Actions → GitHub Pages
-- **搜索**: Pagefind
-- **域名**: www.cloudzun.com（自定义 CNAME）
-- **构建时间**: ~5 秒
-- **文章数**: 115 篇（自动化迁移）
-
-### 自动化工作流
-
-```
-Git Push → GitHub Actions → npm build → Deploy to Pages → CDN 刷新
-```
-
-这也是 **AI 协同编程** 的实战案例：人类定义目标和审美，AI 负责执行细节。
-
----
-
-## 💡 座右铭
-
-> **"Automate the boring stuff. Focus on what matters."**
-
-自动化无聊的事情，专注于重要的事情。
-
-> **"人类定义'做什么'和'为什么'，AI 负责'怎么做'。"**
-
-AI 协同编程的核心原则。
-
----
-
-
----
-
-**最后更新**: 2026-02-27  
-**版本**: v1.0
+- **微信**：`flagzun`
+- **邮箱**：[info@cloudzun.com](mailto:info@cloudzun.com)
+- **常驻地**：上海（面向全国企业内训与顾问交付）
+- **GitHub**：[@cloudzun](https://github.com/cloudzun) ｜ **LinkedIn**：[cloudzun](https://www.linkedin.com/in/cloudzun/)
