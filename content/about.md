@@ -11,7 +11,7 @@ draft: false
 
 ---
 
-## 👨‍🏫 作者简介 · 程尊华（CloudZun）
+## 👨‍🏫 作者简介 · 程尊华 (Abraham Cheng) · CloudZun
 
 **企业级 AI 与云原生实战讲师 · 独立课程研发**  
 原微软（中国）解决方案技术专家（TSP） · 前埃森哲技术经理
@@ -36,8 +36,8 @@ draft: false
 4. **云原生与 Kubernetes 实战**：适配现代生产架构与 CKA/CKAD/CKS 认证体系的企业级容器实战。
 
 > 如需查看 **完整履历、45 门课程详细大纲与开源项目列表**，请访问主站：
-> - **讲师官网（推荐）**：[https://www.huaqloud.com](https://www.huaqloud.com)
-> - **同步官网**：[https://www.cloudzun.com](https://www.cloudzun.com)
+> - **讲师官网（推荐）**：[程尊华 (Abraham Cheng) · HuaQloud 官网（www.huaqloud.com）](https://www.huaqloud.com)
+> - **同步官网**：[程尊华 (Abraham Cheng) · CloudZun 主站（www.cloudzun.com）](https://www.cloudzun.com)
 
 ---
 
