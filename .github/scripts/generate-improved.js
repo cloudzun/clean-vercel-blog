@@ -50,16 +50,17 @@ const BLOCKED_HN_DOMAINS = new Set([
 ]);
 
 const CN_TECH_KEYWORD_RE =
-  /DeepSeek|深度求索|通义|千问|Qwen|阿里云|钉钉|夸克|豆包|扣子|Coze|火山引擎|Trae|字节跳动|混元|元宝|腾讯云|微信|华为|盘古|昇腾|鸿蒙|文心|百度|智谱|GLM|Kimi|月之暗面|MiniMax|阶跃星辰|讯飞|大模型|智能体|Agent|AI|开源|MCP|具身|算力|编程/i;
+  /DeepSeek|深度求索|通义|千问|Qwen|阿里云|钉钉|夸克|豆包|扣子|Coze|火山引擎|Trae|字节跳动|混元|元宝|腾讯云|微信|华为|盘古|昇腾|鸿蒙|文心|百度|智谱|GLM|Kimi|月之暗面|MiniMax|阶跃星辰|讯飞|大模型|智能体|Agent|AI|开源|MCP|具身|算力|编程|WorkBuddy|CodeBuddy|Cowork|FDE|前沿部署|前线部署|Claude Code|Cursor|Codex|OpenCode|Vibe Coding|SKILL|飞书|办公自动化|数字员工|评测|本体/i;
 const ITHOME_EXCLUDE_RE =
   /逆水寒|王者荣耀|原神|拼豆|皮肤|手游|车展|新车|续航|手机壳|降价|优惠|促销|抽奖|外卖/i;
 const OSCHINA_EXCLUDE_RE = /低代码|数据中台|接口发布平台|管理后台|建站/i;
-const SSPAI_KEYWORD_RE = /AI|应用|自动化|效率|工具|Agent|开发|工作流|模型|智能体|MCP|Claude|Gemini|GPT/i;
+const SSPAI_KEYWORD_RE = /AI|应用|自动化|效率|工具|Agent|开发|工作流|模型|智能体|MCP|Claude|Gemini|GPT|WorkBuddy|Cowork|Claude Code|Cursor|Vibe Coding|飞书|办公自动化|数字员工|SKILL|Notion|Excel|PPT/i;
 
 const RSS_SOURCES = [
   // 国内实用性与原生大厂动态
   { name: "量子位", url: "https://www.qbitai.com/feed", region: "cn", maxItems: 6, windowHours: 48, filterRe: null, excludeRe: null },
   { name: "IT之家", url: "https://www.ithome.com/rss/", region: "cn", maxItems: 8, windowHours: 48, filterRe: CN_TECH_KEYWORD_RE, excludeRe: ITHOME_EXCLUDE_RE },
+  { name: "InfoQ 中国", url: "https://www.infoq.cn/feed", region: "cn", maxItems: 4, windowHours: 48, filterRe: CN_TECH_KEYWORD_RE, excludeRe: null },
   { name: "开源中国", url: "https://www.oschina.net/news/rss", region: "cn", maxItems: 5, windowHours: 48, filterRe: null, excludeRe: OSCHINA_EXCLUDE_RE },
   { name: "少数派", url: "https://sspai.com/feed", region: "cn", maxItems: 4, windowHours: 48, filterRe: SSPAI_KEYWORD_RE, excludeRe: null },
   { name: "阮一峰周刊", url: "https://www.ruanyifeng.com/blog/atom.xml", region: "cn", maxItems: 1, windowHours: 72, filterRe: null, excludeRe: null },
@@ -71,6 +72,9 @@ const RSS_SOURCES = [
   { name: "Vercel", url: "https://vercel.com/atom", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
   { name: "GitHub Blog", url: "https://github.blog/feed/", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
   { name: "Cloudflare", url: "https://blog.cloudflare.com/rss/", region: "global", maxItems: 3, windowHours: 48, filterRe: null, excludeRe: null },
+  { name: "Martin Fowler", url: "https://martinfowler.com/feed.atom", region: "global", maxItems: 2, windowHours: 96, filterRe: null, excludeRe: null },
+  { name: "Eugene Yan", url: "https://eugeneyan.com/rss/", region: "global", maxItems: 2, windowHours: 96, filterRe: null, excludeRe: null },
+  { name: "Hamel Husain", url: "https://hamel.dev/index.xml", region: "global", maxItems: 2, windowHours: 96, filterRe: null, excludeRe: null },
   { name: "Simon Willison", url: "https://simonwillison.net/atom/everything/", region: "global", maxItems: 4, windowHours: 48, filterRe: null, excludeRe: null },
   { name: "Latent Space", url: "https://www.latent.space/feed", region: "global", maxItems: 2, windowHours: 72, filterRe: null, excludeRe: null },
   { name: "Interconnects", url: "https://www.interconnects.ai/feed", region: "global", maxItems: 2, windowHours: 72, filterRe: null, excludeRe: null },
@@ -84,11 +88,15 @@ const GITHUB_RELEASE_REPOS = [
   { repo: "coze-dev/coze-studio", label: "Coze Studio", region: "cn" },
   { repo: "infiniflow/ragflow", label: "RAGFlow", region: "cn" },
   { repo: "n8n-io/n8n", label: "n8n", region: "global" },
+  { repo: "anthropics/claude-code", label: "Claude Code", region: "global" },
+  { repo: "openai/codex", label: "OpenAI Codex", region: "global" },
+  { repo: "cline/cline", label: "Cline", region: "global" },
   { repo: "anomalyco/opencode", label: "OpenCode", region: "global" },
+  { repo: "obra/superpowers", label: "Superpowers Skills", region: "global" },
+  { repo: "promptfoo/promptfoo", label: "Promptfoo Evals", region: "global" },
+  { repo: "browser-use/browser-use", label: "Browser Use", region: "global" },
   { repo: "modelcontextprotocol/servers", label: "MCP Servers", region: "global" },
   { repo: "ollama/ollama", label: "Ollama", region: "global" },
-  { repo: "vllm-project/vllm", label: "vLLM", region: "global" },
-  { repo: "sgl-project/sglang", label: "SGLang", region: "global" },
 ];
 
 // ========== 时间工具 ==========
@@ -938,8 +946,12 @@ async function screenAndAllocateSections(candidates) {
 1. **前瞻性看海外一手（global_frontier）**：优先从 OpenAI、DeepMind、Google AI、Hugging Face、Vercel、GitHub Blog、Cloudflare、Simon Willison、Latent Space、Interconnects、Hacker News、Lobste.rs 挑选代表新模型能力、Agent 范式演进、开发平台升级、安全与协议拐点的**一手信息**。
 2. **实用性看国内原生（cn_ecosystem）**：只收录**真正发生在中国大厂或国内团队的原生动态**（如 DeepSeek、通义千问/阿里云、字节豆包/扣子/火山、腾讯混元、华为昇腾、智谱、Kimi、无问芯穹等原生模型/算力/工具进展）。
 3. **严禁二手转述霸占头条（Primary-Source-First）**：如果国内媒体（如 IT之家/量子位）仅仅是在转述或编译海外事件（例如 Google LiteRT、OpenAI 模型、Replit 收购、Anthropic、Mistral 等），**绝对不要**将其放进 cn_ecosystem，也不要让二手中文报道替代海外一手原文；请以海外一手来源/HN 为主条目 idx，把二手中文报道放入 merged_indices（或直接忽略）。
-4. **实用工具与版本（practical_tools）**：挑选今天直接可上手的开源 Release（OpenCode、Dify、n8n、vLLM、Ollama、MCP 等）、实战工作流或深度工程复盘（中外均可）。
-5. **降噪剔除**：剔除游戏娱乐（如游戏玩法更新）、消费数码评测、低代码/CRUD 商业广告、纯时政与娱乐八卦。
+4. **实用工具与版本（practical_tools）**：挑选今天直接可上手的开源 Release（Claude Code、OpenAI Codex、Cline、OpenCode、Superpowers、Promptfoo、Browser Use、Dify、n8n、MCP、Ollama 等）、实战工作流或深度工程复盘（中外均可）。
+5. **三大重点课程主题（同等质量优先入选）**：
+   - **FDE 企业级 AI 智能体交付**：LLM/Agent 评测（Evals/Trace）、治理、本体（Ontology）/知识工程、多行业落地方法论与生产实践（如 Martin Fowler / Eugene Yan / Hamel Husain / InfoQ 中国）；
+   - **AI Coding 与 Vibe Coding 工程演进**：Claude Code / Codex / Cursor / OpenCode / Trae / Cline、\`SKILL.md\` / \`AGENTS.md\`、Context Engineering、多 Agent 研发协同工作流；
+   - **WorkBuddy 与 AI 办公提效**：WorkBuddy / Claude Cowork / 飞书/钉钉/企微 / Dify / n8n / 少数派办公自动化、MCP 连接器与数字员工落地实践。
+6. **降噪剔除**：剔除游戏娱乐（如游戏玩法更新）、消费数码评测、低代码/CRUD 商业广告、越狱/破甲灰产工具、纯时政与娱乐八卦。
 
 输出 JSON Schema：
 {
@@ -1082,7 +1094,7 @@ async function summarizeDeepItem(item) {
 链接: ${item.url}
 ${contentBlock}${commentsBlock}
 写作要求：
-1. ${hasRichBody ? "写 2-3 个自然段（共约 240-360 字），第 1 段说清核心事件/发布内容，第 2 段用**粗体**提炼关键能力、技术亮点或实际应用场景，第 3 段点明对开发者/行业应用者的意义（1-2 句即可）。" : "由于正文缺失，只写 1 段（2-3 句话，80-140 字）如实交代已知事实与潜在关注点，不要硬凑字数。"}
+1. ${hasRichBody ? "写 2-3 个自然段（共约 240-360 字），第 1 段说清核心事件/发布内容，第 2 段用**粗体**提炼关键能力、技术亮点或实际应用场景，第 3 段点明对开发者/行业应用者的意义（若涉及 FDE 交付评测、AI Coding 工具链或 WorkBuddy/办公提效自动化，重点点明对企业落地或日常工作流的实际启发；1-2 句即可）。" : "由于正文缺失，只写 1 段（2-3 句话，80-140 字）如实交代已知事实与潜在关注点，不要硬凑字数。"}
 2. ${hasComments ? "在最后另起一段以 `**社区热议**：` 开头，用 1-2 句话概括 HN 评论区的核心观点、争议或实测反馈。" : "不要输出“社区热议”段落。"}
 3. 严禁输出标题（#）、HTML 标签或编造原文中不存在的数据。`;
 
@@ -1209,7 +1221,7 @@ function buildReportMarkdown({ timeInfo, highlights, sections, tags, sourceStats
   md += `---\n\n`;
 
   md += `**生成时间**: ${timeInfo.displayTime}  \n`;
-  md += `**信息源覆盖**: 全球一手与前瞻信源（OpenAI / DeepMind / Google AI / Hugging Face / Vercel / GitHub / Cloudflare / Simon Willison / Latent Space / Interconnects / HN / Lobste.rs） · 国内实用与原生生态（量子位 / IT之家 / 开源中国 / 少数派 / 阮一峰周刊） · 核心 AI 工具 GitHub Releases  \n`;
+  md += `**信息源覆盖**: 全球一手与前瞻信源（OpenAI / DeepMind / Google AI / Hugging Face / Vercel / GitHub / Cloudflare / Martin Fowler / Eugene Yan / Hamel Husain / Simon Willison / Latent Space / Interconnects / HN / Lobste.rs） · 国内实用与原生生态（量子位 / IT之家 / InfoQ 中国 / 开源中国 / 少数派 / 阮一峰周刊） · AI Coding / FDE / 办公提效 GitHub Releases  \n`;
   md += `**AI 编排**: ${AI_LABEL}\n\n`;
 
   md += `## 📝 今日看点\n\n${highlights}\n\n`;
